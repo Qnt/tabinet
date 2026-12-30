@@ -1,0 +1,96 @@
+/* The window under the icon. It is opened many times a day, so nothing in it moves on its own. */
+@import "../../card/palette.css";
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fffbf7, #2b201a);
+  --hold: light-dark(#f0e8e0, #44352c);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 248px; /* "Make a card" with "Alt+Shift+M" beside it */
+  margin: 0;
+  padding: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    500 15px / 1.35 "Golos Text",
+    system-ui,
+    sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    scale 0.14s var(--out),
+    background-color 0.12s ease;
+}
+button:active {
+  scale: 0.97;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+#make {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+/* The keys that do the same, if there are any. Long names of keys give way to the words. */
+button span {
+  flex: none;
+}
+kbd {
+  overflow: hidden;
+  margin-left: auto;
+  text-overflow: ellipsis;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+[hidden] {
+  display: none !important;
+}
+@media (hover: hover) {
+  #hub:hover {
+    background: var(--hold);
+  }
+  #make:hover {
+    background: color-mix(in srgb, var(--accent), #fff 14%);
+  }
+}
+/* It stands in the place of the button, as high as it, so that the other one never moves under the pointer. */
+#note {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 20px;
+  color: var(--soft);
+  font-size: 14px;
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}

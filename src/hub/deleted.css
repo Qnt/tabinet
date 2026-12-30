@@ -1,0 +1,77 @@
+/* Recently deleted. The sheet itself is in sheet.css. */
+#bin header {
+  gap: 4px;
+}
+#bin h2 {
+  margin-right: auto;
+}
+#bin header .every {
+  margin-right: 0;
+}
+.panel #binclose {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -6px -8px -6px 0;
+  border-radius: 18px;
+}
+.panel #gonecards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 4px;
+  margin: 0 -18px 0 -8px;
+}
+#gonecards li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
+}
+#gonecards button {
+  position: relative;
+  display: grid;
+  width: 100%;
+  padding: 4px 6px 9px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.35;
+}
+#gonecards button:focus-visible {
+  outline-offset: -2px;
+}
+#gonecards canvas {
+  width: 100%;
+  aspect-ratio: 168 / 200;
+}
+#gonecards .many {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+#gonecards .tick {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0;
+}
+#gonecards [aria-checked="true"] {
+  background: var(--hold);
+}
+#gonecards [aria-checked="true"] .tick {
+  opacity: 1;
+}
+#bin.empty :is(#gonecards, .answers, #binall),
+#binsays:empty {
+  display: none;
+}
+#binsays {
+  color: var(--ink);
+}
+#binyes {
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(#gonecards button, #binclose):hover {
+    background: var(--hold);
+  }
+}

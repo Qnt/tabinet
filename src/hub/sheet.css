@@ -1,0 +1,193 @@
+/* The sheets over the collection: import, matching to sites, deleted cards. Colours, glass and curves come from hub.css. */
+:is(#begin, .panel) :is(button, h2, p, ul) {
+  margin: 0;
+  font: inherit;
+}
+:is(#begin, .panel) button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.yes {
+  min-height: 44px;
+  padding: 0 22px !important;
+  border-radius: 22px;
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
+  font-weight: 600 !important;
+}
+/* Not the color of what is good to press: this can't be undone. */
+.yes.grave {
+  background: light-dark(#a3261c, #ffb4ab) !important;
+  color: light-dark(#fff, #4a0d08) !important;
+}
+.yes:disabled {
+  opacity: 1; /* its words say what is missing */
+  background: var(--hold) !important;
+  color: var(--soft) !important;
+  cursor: default;
+}
+
+/* The page and its bar step back while a sheet is open. A press on them puts it away. */
+#dim {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  background: light-dark(rgb(43 26 20 / 0.42), rgb(12 6 3 / 0.62));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s var(--out);
+}
+.importing #dim {
+  opacity: 1;
+  pointer-events: auto;
+  transition-duration: 0.24s;
+}
+[data-keys] #dim {
+  transition: none;
+}
+/* The sheets over the bar */
+.panel {
+  left: 50%;
+  bottom: 88px;
+  translate: -50% 0;
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 20px));
+  max-height: min(660px, calc(100dvh - 108px));
+  padding: 18px;
+  border-radius: 24px;
+  transform-origin: 50% calc(100% + 30px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* Solid: glass would turn gray over the darkened page. */
+:is(.pop, #out).panel {
+  background: var(--solid);
+  backdrop-filter: none;
+}
+.panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+:is(#begin, .panel) h2 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.panel > p {
+  text-wrap: pretty;
+  color: var(--soft);
+  font-size: 14px;
+}
+:is(#begin, .panel) .every {
+  min-height: 36px;
+  margin: -6px -10px -6px 0;
+  padding: 0 10px;
+  border-radius: 18px;
+  font-size: 14px;
+}
+.answers {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.answers button:not(.yes) {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+}
+/* A list that is rolled inside its sheet. The bar has its own lane by the edge, away from the rows. */
+.panel ul {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.panel ul .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel ul::-webkit-scrollbar {
+  width: 8px;
+}
+.panel ul::-webkit-scrollbar-thumb {
+  border: solid transparent;
+  border-width: 0 2px 0 3px;
+  border-radius: 8px;
+  background: light-dark(rgb(43 26 20 / 0.3), rgb(255 236 222 / 0.3)) content-box;
+}
+.tick {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1.6px var(--soft);
+  display: grid;
+  place-items: center;
+}
+.tick::after {
+  content: "";
+  box-sizing: border-box;
+  width: 6px;
+  height: 11px;
+  margin-top: -3px;
+  border: solid var(--on-accent);
+  border-width: 0 2.2px 2.2px 0;
+  rotate: 42deg;
+  opacity: 0;
+}
+/* Deleted cards hide the whole box. Folders keep the box and reveal only the mark. */
+body:not([data-keys]) #folders .tick::after,
+body:not([data-keys]) #gonecards .tick {
+  transition:
+    opacity 0.12s var(--out),
+    scale 0.12s var(--out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #folders [aria-checked="false"] .tick::after,
+  #gonecards [aria-checked="false"] .tick {
+    scale: 0.95;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:not([data-keys]) #folders .tick::after,
+  body:not([data-keys]) #gonecards .tick {
+    transition: opacity 0.1s var(--out);
+  }
+}
+[aria-checked="mixed"] .tick::after {
+  width: 10px;
+  height: 0;
+  margin: 0;
+  border-width: 0 0 2.2px;
+  rotate: none;
+}
+#gonecards .tick,
+:is([aria-checked="true"], [aria-checked="mixed"]) .tick {
+  background: var(--accent);
+  box-shadow: none;
+}
+#gonecards .tick::after,
+:is([aria-checked="true"], [aria-checked="mixed"]) .tick::after {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(#begin, .panel) .every:hover,
+  .answers button:not(.yes):hover {
+    background: var(--hold);
+  }
+}
+[data-keys] .panel {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    scale: none !important;
+  }
+}

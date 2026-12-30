@@ -1,0 +1,32 @@
+# Publishes the privacy policy. The source of GitHub Pages has to be "GitHub Actions" in the settings.
+name: Privacy policy
+on:
+  push:
+    branches: [main]
+    paths: [store/privacy.html, store/text.ts, src/name.ts, .github/workflows/pages.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}privacy.html
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node store/text.ts
+      - run: mkdir site && cp store/dist/privacy.html site/privacy.html
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v5

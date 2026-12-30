@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Размер коллекции и квота синхронизации</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:820px;font:14px/1.45 var(--font-sans,system-ui);font-variant-numeric:tabular-nums;color:var(--foreground,#242527);--line:var(--border,#ddd);--sub:var(--muted-foreground,#62666c);--teal:var(--chart-2,#008477);--blue:var(--chart-1,#3264c8);--low:var(--secondary,#eee);--over:var(--destructive,#bb482a)}
+header,nav,.controls,.summary,.legend,.flow{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+header,.controls,.summary{justify-content:space-between}h2{font-size:18px;letter-spacing:-.4px;margin:0}h3{font-size:15px;margin:0}button,select{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);padding:5px 10px;border-radius:8px;cursor:pointer}option{color:CanvasText;background:Canvas}
+[aria-pressed=true]{color:var(--background,white);background:var(--foreground,#242527);border-color:transparent}
+p{margin:6px 0;color:var(--sub);font-size:12px}section{margin-top:18px}strong{letter-spacing:-.6px;font-size:24px;font-weight:600}
+.summary{margin-top:12px}.meter{height:9px;position:relative;background:var(--low);margin:6px 0;border-radius:4px}
+.meter i{border-right:2px solid currentColor;position:absolute;top:-3px;height:15px}.meter b{display:block;height:100%;border-radius:4px}
+.row{width:100%;display:grid;grid-template-columns:minmax(155px,1fr) 85px 1fr 72px;align-items:center;gap:8px;text-align:left;border:none;border-bottom:1px solid var(--line);padding:6px 2px;border-radius:0;font-size:13px}
+.row span:nth-child(2),.row span:last-child{text-align:right}.row.active{font-weight:650;background:var(--low)}.row:hover{background:var(--low)}.axis{height:12px;position:relative;background:linear-gradient(90deg,transparent 49.5%,var(--sub) 49.5% 50.5%,transparent 50.5%)}.axis i{position:absolute;height:100%;border-radius:2px}
+.head{color:var(--sub);font-size:11px}.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px}
+.legend div{display:flex;gap:6px;align-items:center;font-size:12px}.legend b{margin-left:auto;font-weight:500}.legend i{height:9px;width:9px;border-radius:2px;flex-shrink:0}.stack{display:flex;height:25px;gap:1px;border-radius:5px;overflow:hidden;margin:12px 0}
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;margin:15px 0 6px;padding-top:12px;border-top:1px solid var(--line)}.flow b{font-size:17px}.flow span{color:var(--sub);font-size:11px;display:block}
+@media(max-width:530px){.row{grid-template-columns:minmax(105px,1fr) 60px 50px 50px;font-size:11px;gap:4px}.legend{grid-template-columns:1fr}.flow b{font-size:14px}.flow span{font-size:10px}strong{font-size:20px}header{gap:10px}button,select{font-size:12px}}
+</style>
+<header><h2>Хранение карточек</h2><nav><select aria-label="Количество карточек"></select><button aria-pressed="true">Brotli</button><button aria-pressed="false">gzip</button></nav></header>
+<div class="summary"><strong id="total"></strong><span id="room"></span></div>
+<div class="meter"><b></b><i></i></div>
+<p id="sample"></p>
+<section><h3>Как меняется размер после упаковки</h3>
+<p>Выберите строку, чтобы разобрать её по составу. Слева от нуля — экономия, справа — увеличение.</p>
+<div class="row head"><span>Вариант</span><span>Всего, Б</span><span style="text-align:center">0</span><span>Δ, Б</span></div>
+<div id="rows"></div></section>
+<section><h3 id="subtitle"></h3>
+<div class="stack"></div><div class="legend"></div>
+<div class="flow"></div>
+<p id="extra"></p>
+<p>Даты — миллисекунды от общей даты. Цвета — общий словарь до 255 значений. Блоки — разницы координат и размеров соседних блоков внутри страницы.</p>
+<p>В составе указаны байты до сжатия. Заголовок портрета включает адресные поля, имя, размеры и параметры страницы. В прочее входят паки, порядок, словарь и служебные поля. После общего сжатия разделить байты между полями однозначно нельзя.</p>
+</section>
+<script>
+const data=/*RESULTS*/;
+const $=s=>document.querySelector(s),fmt=n=>n.toLocaleString('ru-RU'),quota=102400;
+const labels=['Исходный формат','Даты','Цвета','Даты + цвета','Блоки','Даты + блоки','Цвета + блоки','Все три метода'];
+const titles={blocks:'Блоки страницы',strips:'Полосы страницы',palettes:'Палитры и веса',portrait:'Заголовок портрета',times:'Временные метки',notes:'Заметки',design:'Дизайн и правки',titles:'Ссылки и названия',other:'Паки и прочее'};
+const tones=['#4583eb','#18af99','#b584df','#e5a23e','#e37565','#8e9da9','#72b6e7','#99b853','#cb7aa9'];
+let method='brotli',choice=null;
+for(const n of new Set(data.map(r=>r.n)))$('select').add(new Option(fmt(n)+' карт.',n));
+$('select').value=500;
+$('select').onchange=()=>{choice=null;show()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{method=b.textContent.toLowerCase();choice=null;show()});
+function show(){
+ const n=Number($('select').value),rows=data.filter(r=>r.n===n),base=rows[0][method];
+ const best=rows.reduce((a,b)=>a[method]<=b[method]?a:b),r=rows[choice??best.flags],cost=r[method],room=quota-cost;
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.textContent.toLowerCase()===method));
+ $('#total').textContent=fmt(cost)+' Б из '+fmt(quota)+' Б';
+ $('#room').textContent=(room>=0?'Свободно ':'Сверх квоты ')+fmt(Math.abs(room))+' Б';
+ const scale=Math.max(cost,quota)*1.02;
+ $('.meter b').style.cssText='width:'+100*cost/scale+'%;background:var('+(room>=0?'--teal':'--over')+')';
+ $('.meter i').style.left=100*quota/scale+'%';
+ $('#sample').textContent=(n===137?'137 исходных страниц':'Модель на основе 137 страниц, 10 паков')+' · '+(method==='brotli'?'Brotli 11 в Bun':'gzip в Chromium')+' · Иконки локально';
+ const max=Math.max(...rows.map(x=>Math.abs(x[method]-base)),1);
+ $('#rows').replaceChildren();
+ for(const i of [0,1,2,4,3,5,6,7]){
+  const x=rows[i],delta=x[method]-base,w=49*Math.abs(delta)/max,b=document.createElement('button');
+  b.className='row'+(i===r.flags?' active':'');b.setAttribute('aria-current',i===r.flags);
+  b.innerHTML='<span>'+labels[i]+(i===best.flags?' ✓':'')+'</span><span>'+fmt(x[method])+'</span><span class="axis"><i style="left:'+(delta<0?50-w:50)+'%;width:'+w+'%;background:var('+(delta<0?'--teal':'--over')+')"></i></span><span>'+(delta>0?'+':'')+fmt(delta)+'</span>';
+  b.onclick=()=>{choice=i;show();$('#rows .active').focus({preventScroll:true})};$('#rows').append(b);
+ }
+ $('#subtitle').textContent='Состав до сжатия · '+labels[r.flags].toLowerCase();
+ const parts=Object.entries(r.parts).sort((a,b)=>b[1]-a[1]);
+ $('.stack').innerHTML=parts.map(([k,v],i)=>'<div title="'+titles[k]+' · '+fmt(v)+' Б" style="flex:'+v+';background:'+tones[i]+'"></div>').join('');
+ $('.legend').innerHTML=parts.map(([k,v],i)=>'<div><i style="background:'+tones[i]+'"></i>'+titles[k]+'<b>'+fmt(v)+' Б · '+(100*v/r.raw).toFixed(1).replace('.',',')+'%</b></div>').join('');
+ const z=method==='brotli'?r.br:r.gz;
+ $('.flow').innerHTML=[[r.raw,'До сжатия'],[z,'После сжатия'],[cost,'В Chrome Sync']].map(([v,s])=>'<div><b>'+fmt(v)+' Б</b><span>'+s+'</span></div>').join(' → ');
+ $('#extra').textContent='Кодирование текста и ключи добавляют '+fmt(cost-z)+' Б. Галочка отмечает самый компактный вариант.';
+}
+show();
+</script>
+</html>

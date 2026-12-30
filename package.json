@@ -1,0 +1,50 @@
+{
+  "name": "tabinet",
+  "version": "0.3.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "lab": "vite --config playground/vite.config.ts",
+    "lab:photograph": "node playground/sites/photograph.ts",
+    "lab:build": "vite build --config playground/vite.config.ts",
+    "hub": "vite --config playground/hub/vite.config.ts",
+    "hub:build": "vite build --config playground/hub/vite.config.ts",
+    "hub:draw": "node playground/hub/draw.ts",
+    "compact": "node playground/compact/draw.ts",
+    "compact:budget": "bun playground/compact/budget.ts",
+    "gallery": "vite --config playground/gallery/vite.config.ts",
+    "gallery:build": "vite build --config playground/gallery/vite.config.ts",
+    "check": "tsc --noEmit && biome check . && knip",
+    "store:text": "node store/text.ts",
+    "store:draw": "node store/draw.ts",
+    "test": "bun test tests/unit",
+    "test:browser": "node tests/browser/extension.ts && node tests/browser/hub.ts",
+    "test:collection": "node tests/browser/collection.ts",
+    "test:cloud": "bun tests/browser/cloud.ts",
+    "test:designs": "node tests/browser/designs.ts",
+    "test:import": "node tests/browser/import.ts",
+    "test:keys": "node tests/browser/keys.ts",
+    "test:lab": "node tests/browser/kept.ts && node tests/browser/bare.ts",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "brotli-wasm": "3.0.1",
+    "tiny-inflate": "1.0.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/bun": "^1.5.0",
+    "@types/chrome": "^0.3.10",
+    "@types/opentype.js": "^1.3.10",
+    "knip": "^6.58.0",
+    "opentype.js": "1.3.4",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "wxt": "^0.21.5"
+  }
+}

@@ -1,0 +1,1167 @@
+@import "../card/palette.css";
+@import "./letters.css";
+/* The collection. The opened card and its menu bring their own style, see src/card/card.css.
+   Controls are alike everywhere, there and in the window under the icon too:
+   - a button is a pill, 44px high in the bar and the sheets, 36px in small places and 40px in lists and on the tab of a pack;
+   - the main action is apricot, one that stands beside it is plain, one that stands alone has the ground --hold;
+   - what is chosen or on is apricot; a row of a list has corners of 12px, what holds rows follows them;
+   - signs are 18px with a line of 1.7px, a press makes words 0.97 and a sign 0.94 of their size, the focus is a line of 2px. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ebe5df, #2b201a);
+  /* The edge of glass catches the light. */
+  --rim: light-dark(rgb(255 255 255 / 0.55), rgb(255 236 222 / 0.16));
+  /* What lies over the cards by itself */
+  --float: inset 0 0 0 1px var(--rim), 0 1px 2px rgb(var(--shade) / 0.14), 0 10px 28px rgb(var(--shade) / 0.2);
+  --keyboard: 0px;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+html,
+body {
+  height: 100%;
+  overscroll-behavior: none;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    500 15px / 1.35 "Golos Text",
+    system-ui,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+}
+#cards {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#cards:focus {
+  outline: 0;
+}
+/* The same line as the one drawn around a card chosen with the keyboard */
+body :focus-visible {
+  outline-color: var(--ink);
+}
+#inside :focus-visible {
+  outline-color: currentColor;
+}
+#empty {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  max-width: 34ch;
+  padding: 0 20px;
+  text-align: center;
+  color: var(--soft);
+  pointer-events: none;
+}
+#empty:empty {
+  display: none;
+}
+/* The title of the card under the pointer. */
+#title {
+  position: fixed;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 20px));
+  padding: 8px 14px 9px;
+  border-radius: 14px;
+  /* Nearly solid instead of blurred: a blur over the moving canvas would be worked out again on every frame. */
+  background: light-dark(rgb(255 251 247 / 0.94), rgb(52 40 32 / 0.95));
+  box-shadow: 0 6px 22px rgb(var(--shade) / 0.22);
+  --soft: light-dark(#4a3a32, #e6d6cb);
+  color: var(--ink);
+  text-align: center;
+  pointer-events: none;
+  /* It follows its tile without a transition; only the coming and going fades, faster out. */
+  transition:
+    opacity 0.14s var(--out),
+    display 0.14s allow-discrete;
+  @starting-style {
+    opacity: 0;
+  }
+}
+#title[hidden] {
+  opacity: 0;
+  transition-duration: 0.09s;
+}
+#title.now {
+  transition: none;
+}
+#title strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+#title span {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--soft);
+}
+#title span[hidden] {
+  display: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #title {
+    background: var(--face);
+  }
+}
+[data-keys] #title {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #title {
+    transition: none !important;
+  }
+}
+:is(.pop, #foot-bar, #inside, #job) svg {
+  display: block;
+  margin: 0 auto;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The signs say what a press does next: the dots stand up while their menu is open. */
+:is(#find, #more, #clear) svg {
+  transition:
+    rotate 0.2s var(--out),
+    scale 0.2s var(--out);
+}
+#more[aria-expanded="true"] svg {
+  rotate: 90deg;
+}
+#bar:not(.seek) #clear svg {
+  rotate: -90deg;
+  scale: 0.6;
+}
+#bar svg .solid {
+  fill: currentColor;
+  stroke: none;
+}
+:is(.pop, #foot-bar, #about, #begin, #job) button {
+  background: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    scale 0.14s var(--out),
+    color 0.12s ease,
+    background-color 0.12s ease;
+}
+:is(.pop, #foot-bar, #begin, #job) button:active:not(:disabled) {
+  scale: 0.97;
+}
+#bar :is(#more, #clear):active {
+  scale: 0.94;
+}
+
+/* The name of a pack while it is written, on the tab of its folder */
+.rename {
+  position: fixed;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--paper);
+  color: var(--words);
+  font-size: 16px;
+  font-weight: 600;
+}
+.fav {
+  flex: none;
+  border-radius: 3px;
+}
+
+/* The tab of the opened pack. In the grid it is drawn, see painter.ts, and so is the sheet below it; --k goes from 0 to 1 as it takes its place.
+   --risen: how far the sheet has gone up behind it. --loose goes from 0 to 1 as the tab becomes a piece of its own over the cards. */
+#inside {
+  --round: calc(8px + var(--k) * 10px);
+  --below: calc(var(--loose) * 18px);
+  position: fixed;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--k) * 5px) 0 var(--pad);
+  border-radius: var(--round) var(--round) var(--below) var(--below);
+  background: var(--paper);
+  box-shadow: 0 5px 18px rgb(var(--shade) / calc(var(--loose) * 0.28));
+  color: var(--words);
+  font-size: var(--size);
+}
+/* The same stock as on the sheet, see stock.ts */
+#inside::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--stock) 0 100% / 360px;
+}
+/* The inner corner between the tab and the sheet is round. It goes up along the tab with the edge of the sheet. */
+#inside::after {
+  --corner: calc(var(--round) * (1 - var(--loose)));
+  content: "";
+  position: absolute;
+  left: 100%;
+  bottom: min(var(--risen), 100% - var(--round) - var(--corner));
+  width: var(--corner);
+  height: var(--corner);
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--corner) - 0.5px), var(--paper) var(--corner));
+}
+#inside.whole::after {
+  display: none;
+}
+#packname {
+  height: 40px;
+  min-width: 0;
+  margin: 0 0 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+#packname:read-only {
+  pointer-events: none;
+}
+#packname:focus {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+#packcount {
+  flex: none;
+  margin-right: calc(4px + var(--k) * 8px);
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#packcount i {
+  display: inline-block;
+  max-width: calc(var(--k) * 90px);
+  overflow: hidden;
+  vertical-align: bottom;
+  font-style: normal;
+  text-indent: 0.3em;
+}
+/* The head of the pin that is drawn on the tab in the grid: it goes as the pack opens, there the button tells the same. */
+#packcount {
+  position: relative;
+}
+#inside.pinned #packcount::after {
+  content: "";
+  position: absolute;
+  left: calc(100% + 0.55em);
+  top: calc(50% - 0.475em);
+  width: 0.95em;
+  height: 0.95em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 37% 33%, #ffe6c7 14%, transparent 18%), var(--accent);
+  box-shadow:
+    inset 0 -0.5px 0 0.5px #c26621,
+    0 0.2em 0.3em rgb(0 0 0 / 0.35);
+  opacity: calc(1 - var(--k) * 4);
+}
+#packtools {
+  flex: none;
+  width: 0;
+  opacity: var(--k);
+  overflow: hidden;
+}
+#inside.own #packtools {
+  display: flex;
+  width: calc(var(--k) * 136px);
+}
+#inside button {
+  height: 40px;
+  border-radius: 20px;
+  background: none;
+  font-size: 15px;
+}
+#inside #disband {
+  flex: none;
+  padding: 0 12px;
+}
+#inside #pinpack {
+  flex: none;
+  width: 40px;
+  padding: 0;
+}
+/* A pin that is in is filled. */
+:is(#pinpack, #pin).in svg {
+  fill: currentColor;
+}
+#inside #fold {
+  flex: none;
+  width: calc(var(--k) * 40px);
+  padding: 0;
+  opacity: var(--k);
+  overflow: hidden;
+}
+/* The question before a pack is ungrouped. */
+#ungroup {
+  box-sizing: border-box;
+  width: min(272px, calc(100vw - 20px));
+  padding: 16px;
+  font-size: 14px;
+}
+#ungroup strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+#ungroup p {
+  margin: 4px 0 14px;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+#ungroup .answers button {
+  min-height: 36px;
+  padding: 0 14px !important;
+  border-radius: 18px;
+}
+.pop {
+  position: fixed;
+  z-index: 6;
+  padding: 6px;
+  border-radius: 18px;
+  box-shadow:
+    0 10px 30px rgb(var(--shade) / 0.24),
+    inset 0 0 0 1px var(--rim);
+  /* It grows out of the button that opened it, see above() in hub.ts, and goes back a little faster. */
+  transition:
+    opacity 0.16s var(--out),
+    scale 0.16s var(--out);
+  @starting-style {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+.pop[hidden] {
+  opacity: 0;
+  scale: 0.95;
+  pointer-events: none;
+  transition:
+    opacity 0.12s var(--out),
+    scale 0.12s var(--out),
+    display 0.12s allow-discrete;
+}
+.list button {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  text-align: left;
+}
+#files {
+  max-width: min(320px, calc(100vw - 20px));
+}
+.trial {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 6px;
+  padding: 6px 4px 0 14px;
+  border-top: 1px solid var(--hold);
+  color: var(--soft);
+  font-size: 14px;
+}
+.list .trial button {
+  width: auto;
+  min-height: 34px;
+  padding: 0 8px;
+  color: var(--ink);
+}
+#packs {
+  min-width: 190px;
+  max-width: 280px;
+  max-height: 320px;
+  overflow: auto;
+}
+#packs button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#packs [aria-checked]::after {
+  content: "";
+  float: right;
+  width: 6px;
+  height: 11px;
+  margin: 3px 2px 0 12px;
+  border: solid transparent;
+  border-width: 0 2px 2px 0;
+  rotate: 40deg;
+}
+#packs [aria-checked="true"]::after {
+  border-color: currentColor;
+}
+#packs .fresh {
+  font-weight: 600;
+}
+/* Frosted glass: the cards show through as soft colour. The words on it are darker than elsewhere, any card may lie under them. */
+:is(.pop, .seg, #out) {
+  --soft: light-dark(#3a2a22, #f3e6dc);
+  --hold: light-dark(rgb(90 45 20 / 0.1), rgb(255 235 220 / 0.14));
+}
+/* The bars are always there while the cards move, so their glass is drawn with the cards, tint and all, see painter.ts. */
+:is(.pop, #out) {
+  background: light-dark(rgb(255 251 247 / 0.68), rgb(52 38 31 / 0.74));
+  -webkit-backdrop-filter: blur(20px) saturate(1.7);
+  backdrop-filter: blur(20px) saturate(1.7);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :is(.pop, .seg, #out) {
+    background: var(--face);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Below the cards */
+#foot-bar {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 var(--keyboard);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding: 0 6px max(16px, env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+#foot-bar > * {
+  grid-area: 1 / 1;
+  max-width: 100%;
+  pointer-events: auto;
+}
+/* Large letters set on a phone may not fit: then --less and --fit bring them closer and make them smaller, see `fit` in hub.ts. */
+.seg {
+  --pad: 17px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 26px;
+  box-shadow:
+    0 6px 22px rgb(var(--shade) / 0.18),
+    inset 0 0 0 1px var(--rim);
+}
+.seg button {
+  height: 44px;
+  padding: 0 calc(var(--pad) - var(--less, 0px));
+  font-size: calc(15px * var(--fit, 1));
+  border-radius: 22px;
+  color: var(--soft);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--hold);
+  color: var(--ink);
+}
+/* The bar: search, how the cards are grouped, a new card, the file. Search opens over the rest of it, so the bar itself stays still. */
+#bar {
+  position: relative;
+  padding-left: 48px;
+}
+#bar button {
+  flex: none;
+}
+#tabs {
+  display: flex;
+}
+#bar :is(#more, #clear) {
+  width: 44px;
+  padding: 13px;
+}
+#find {
+  height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  border-radius: 22px;
+  color: var(--soft);
+  cursor: text;
+}
+#find > svg {
+  margin: 0 13px;
+}
+#q {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 16px;
+  outline: 0;
+  appearance: none;
+}
+#q::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+#q::-webkit-search-cancel-button {
+  display: none;
+}
+#found {
+  font-variant-numeric: tabular-nums;
+}
+#bar:not(.seek) #clear {
+  visibility: hidden;
+}
+/* The field lies over the whole bar and is uncovered from its icon on. */
+#find {
+  position: absolute;
+  z-index: 1;
+  inset: 4px;
+  clip-path: inset(0 calc(100% - 44px) 0 0 round 22px);
+  cursor: pointer;
+  transition: clip-path 0.18s var(--out);
+}
+#q {
+  opacity: 0;
+  transform: translateX(10px);
+  transition:
+    opacity 0.08s,
+    transform 0.18s var(--out);
+}
+/* First the words that go, then the ones that come: they lie in the same place. */
+#bar > :is(#tabs, #more) {
+  transition:
+    opacity 0.12s 0.06s,
+    visibility 0.12s 0.06s,
+    scale 0.14s var(--out);
+}
+#bar.seek #find {
+  clip-path: inset(0 round 22px);
+  cursor: text;
+  transition-duration: 0.22s;
+}
+#bar.seek #q {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.12s 0.06s,
+    transform 0.22s var(--out);
+}
+#bar.seek > :is(#tabs, #more) {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.08s,
+    visibility 0.08s;
+}
+
+/* The view that is on: a second row of the same words, uncovered only there. Words and ground change together as the
+   opening slides; its front edge is quicker than the back one, so it stretches on the way. */
+@property --left {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --right {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+#tabs {
+  position: relative;
+  min-width: 0;
+}
+#tabs button[aria-pressed="true"] {
+  background: none;
+  color: var(--soft);
+}
+#on {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  /* A width from the previous frame must not count toward the tabs' scrollWidth. */
+  overflow: clip;
+  background: var(--accent);
+  color: var(--on-accent);
+  clip-path: inset(3px var(--right) 3px var(--left) round 19px);
+  pointer-events: none;
+  transition:
+    --left 0.26s var(--out),
+    --right 0.16s var(--out);
+}
+#on.back {
+  transition-duration: 0.16s, 0.26s;
+}
+#on span {
+  flex: none;
+  display: grid;
+  place-content: center;
+  font-size: calc(15px * var(--fit, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  #q {
+    transform: none;
+  }
+}
+#chosen > * {
+  flex: none;
+}
+#chosen span {
+  padding: 0 8px 0 14px;
+  font-size: calc(15px * var(--fit, 1));
+  white-space: nowrap;
+}
+#chosencount b {
+  display: inline-grid;
+  justify-items: center;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+#chosencount b > span {
+  grid-area: 1 / 1;
+  padding: 0;
+}
+#chosencount i {
+  font-style: normal;
+  white-space: pre;
+}
+#chosen button {
+  color: var(--ink);
+}
+#out {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  padding: 0 40px;
+  border-radius: 26px;
+  font-weight: 600;
+  pointer-events: none;
+}
+#out.aim {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+/* Something went wrong. In the corner, where neither the bar nor the title of an opened card is. */
+#toast {
+  position: fixed;
+  z-index: 7;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--keyboard) + 16px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  margin: 0;
+  width: max-content;
+  /* The words under an opened card take 520px in the middle. */
+  max-width: min(360px, 50vw - 284px);
+  padding: 16px 20px;
+  border-radius: 26px;
+  background: var(--face);
+  color: var(--ink);
+  box-shadow: var(--float);
+  font-size: 14px;
+  /* It leaves the way it came. */
+  --away: translateX(12px);
+  transition:
+    opacity 0.2s var(--out),
+    transform 0.2s var(--out),
+    display 0.2s allow-discrete;
+  @starting-style {
+    opacity: 0;
+    transform: var(--away);
+  }
+}
+#toast[hidden] {
+  opacity: 0;
+  transform: var(--away);
+  pointer-events: none;
+  transition-duration: 0.14s;
+}
+/* Here the corner is not free. In the grid the toast is over the bar. */
+@media (max-width: 1179px) {
+  #toast {
+    --away: translateY(10px);
+    right: 0;
+    left: 0;
+    bottom: calc(var(--keyboard) + 84px);
+    margin: 0 auto;
+    max-width: min(420px, calc(100vw - 24px));
+  }
+  /* The title is under an opened card, on a phone it is above it. */
+  body.open #toast {
+    --away: translateY(-10px);
+    top: calc(16px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+  }
+}
+@media (max-width: 760px) {
+  body.open #toast {
+    --away: translateY(10px);
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+/* The opened card. Until its tile has arrived, only the buttons are there. */
+#room {
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #fff;
+}
+#room:focus {
+  outline: 0;
+}
+/* On its way back to the list the card is only a picture. */
+#room.leaving,
+#room.leaving * {
+  pointer-events: none;
+}
+#room.leaving :is(#tools, #panel) {
+  opacity: 0;
+}
+#tools #copy {
+  display: grid;
+  place-items: center;
+}
+#copy svg {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.12s var(--out),
+    scale 0.12s var(--out);
+}
+#copy:not(.copied) svg:last-child,
+#copy.copied svg:first-child {
+  opacity: 0;
+  scale: 0.95;
+}
+#copy.copied svg:first-child {
+  transition-duration: 0.1s;
+}
+#copy.copied svg:last-child {
+  transition-duration: 0.16s;
+}
+@media (prefers-reduced-motion: reduce) {
+  #tools #copy svg {
+    scale: none;
+    transition: opacity 0.1s var(--out);
+  }
+}
+#tools #copy.instant svg {
+  transition: none;
+}
+/* A slow computer draws the picture for a while. */
+#tools button[aria-busy="true"] svg:first-child {
+  animation: busy 0.6s ease-in-out 0.3s infinite alternate;
+}
+@keyframes busy {
+  to {
+    opacity: 0.35;
+  }
+}
+/* A press on the opened card turns it over. */
+#turn {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  outline-offset: 6px;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+body.tuning #turn,
+#room:not(.live) #turn {
+  visibility: hidden;
+}
+/* What is written on the back of the opened card. The back itself is drawn on the stage; hand.ts says where and how to write on it. */
+#back-side {
+  position: fixed;
+  inset: 0;
+}
+#back-card {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: var(--w);
+  height: calc(var(--w) * 1.2);
+  padding: calc(var(--w) * var(--top)) calc(var(--w) * var(--side)) calc(var(--w) * var(--low));
+  color: var(--ink);
+  cursor: pointer;
+}
+/* Cut into clay or metal: the lower edge of a letter catches the light. */
+#back-card[data-cut="in"] {
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.38);
+}
+#back-card[data-cut="glow"] {
+  text-shadow: 0 0 calc(var(--w) * 0.03) color-mix(in srgb, var(--ink) 45%, transparent);
+}
+#why {
+  display: block;
+  cursor: text;
+  width: 100%;
+  min-height: 1.22em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0; /* the caret shows where one writes */
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: calc(var(--w) * 0.07 * var(--large));
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  resize: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+#why::placeholder {
+  color: var(--hint);
+  opacity: 1;
+}
+#back-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--w) * 0.012);
+  font-size: max(12px, 12px * var(--large), var(--w) * 0.033 * var(--large));
+  line-height: 1.3;
+}
+#back-link {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding-right: 0.25em; /* a written letter leans out of its place */
+  color: inherit;
+  text-decoration: underline 1px;
+  text-underline-offset: 0.18em;
+}
+#back-date {
+  color: var(--soft);
+}
+/* The design is changed on the front. */
+#room.back-up :is(#roll, #tune, #back) {
+  display: none;
+}
+#room #tools {
+  z-index: 2;
+}
+@media (max-width: 760px) {
+  #room #tools {
+    gap: 8px;
+    width: max-content;
+    max-width: calc(100vw - 16px);
+  }
+  /* The row keeps its places, so that a second tap does not land on another button. */
+  #room.back-up :is(#roll, #tune, #back):not([hidden]) {
+    display: block;
+    visibility: hidden;
+  }
+}
+@media (max-width: 430px) {
+  #room #tools {
+    gap: 3px;
+  }
+  #room #tools button {
+    flex: 0 1 44px;
+    min-width: 0;
+    height: auto;
+    aspect-ratio: 1;
+    padding: 0;
+  }
+  #room #tools button::before {
+    inset: -4px -1px;
+  }
+  #room #tools svg {
+    margin: auto;
+  }
+}
+#about {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  translate: -50% 0;
+  width: min(520px, calc(100vw - 40px));
+  text-align: center;
+  pointer-events: none;
+}
+#about strong {
+  display: block;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* The title and the field it becomes take the same place, so that nothing moves when it is pressed. */
+#about :is(#rename, #retitle) {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: -4px auto;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: auto;
+}
+#about #rename {
+  cursor: text;
+  white-space: normal;
+}
+#rename span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+#about #retitle {
+  width: calc(100% - 8px);
+  max-height: 2.5em;
+  margin: 0 auto;
+  padding: 0 6px;
+  overflow: auto;
+  outline: 0; /* the caret and the ground show where one writes */
+  border-radius: 6px;
+  background: var(--face);
+  box-shadow: 0 0 0 4px var(--face); /* no padding, or lines that are scrolled away would show in it */
+  resize: none;
+  scrollbar-width: none;
+}
+#retitle::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+#about p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 5px 0 0;
+  color: var(--soft);
+}
+/* A long address gives way to the date. */
+#about p:has(#visit) {
+  flex-wrap: nowrap;
+}
+#about p > span {
+  flex: none;
+  margin-left: 4px;
+}
+/* The address of the card is the way to its page. Under the pointer the apricot of the arrow fills the whole of it. */
+#visit {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  height: 44px;
+  padding: 0 5px 0 14px;
+  border-radius: 22px;
+  background: var(--face);
+  color: var(--soft);
+  font-size: 15px;
+  text-decoration: none;
+  pointer-events: auto;
+  transition:
+    scale 0.16s var(--out),
+    color 0.16s var(--out);
+}
+#visit > :not(i) {
+  flex: none;
+}
+#visit span {
+  flex: 0 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#visit b {
+  font-weight: 600;
+  color: var(--ink);
+  transition: color 0.16s var(--out);
+}
+#visit i {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: 3px;
+}
+#visit i::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: scale 0.32s var(--out);
+}
+#visit i svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--on-accent);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#visit:active {
+  scale: 0.97;
+}
+#about button {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--face);
+  color: var(--ink);
+  font-size: 14px;
+  pointer-events: auto;
+}
+body.tuning #about,
+body.lifting #toast {
+  display: none;
+}
+/* Here the card has been opened to do something with it, so its buttons do not wait for the pointer. */
+#room.live #tools:not(.off) {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+/* The bar and the one for chosen cards take turns. */
+#foot-bar > * {
+  transition:
+    opacity 0.16s var(--out),
+    display 0.16s allow-discrete;
+  @starting-style {
+    opacity: 0;
+  }
+}
+#foot-bar > [hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+body.inside #bar,
+body.open :is(#foot-bar > *, #inside) {
+  opacity: 0;
+  pointer-events: none;
+}
+body.inside #bar *,
+body.open :is(#foot-bar, #inside) * {
+  pointer-events: none;
+}
+/* What is asked for with the keyboard is there at once. */
+[data-keys] :is(#foot-bar, .pop),
+[data-keys] :is(#foot-bar, .pop) * {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #foot-bar *,
+  :is(.pop, .pop *) {
+    transition-property: opacity, color, background-color, display, visibility !important;
+    scale: none !important;
+  }
+  #more::after {
+    transition: none !important;
+    scale: 1 !important;
+  }
+  #toast {
+    transform: none !important;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #visit:hover,
+  #visit:hover b {
+    color: var(--on-accent);
+  }
+  #visit:hover i::before {
+    scale: 40;
+  }
+  #about #rename:hover {
+    background: var(--face);
+  }
+  .seg button:hover,
+  #find:hover {
+    color: var(--ink);
+  }
+  #inside button:hover,
+  #packname:not(:read-only, :focus):hover {
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+  #chosen button:hover,
+  .list button:hover {
+    background: var(--hold);
+  }
+  #bar:not(.seek) #find:hover > svg {
+    rotate: -12deg;
+  }
+}
+@media (max-width: 640px) {
+  #inside.own #packcount i {
+    display: none;
+  }
+  .seg {
+    --pad: 9px;
+  }
+}

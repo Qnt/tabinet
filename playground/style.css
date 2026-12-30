@@ -1,0 +1,171 @@
+:root {
+  color-scheme: light;
+  --ink: #000;
+  --soft: #5c5c5c;
+  --line: #dcdcdc;
+  --hold: #ececec;
+  --panel: 348px;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: #000;
+  color: var(--ink);
+  font:
+    500 15px / 1.35 "Golos Text",
+    system-ui,
+    sans-serif;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* Tabs of a browser: the open site joins its page */
+header {
+  flex: none;
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  padding: 7px 10px 0;
+  color: #fff;
+}
+#tabs {
+  flex: 1;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px 3px 0;
+}
+#tabs button {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  background: none;
+  color: #b9b9b9;
+  border-radius: 10px 10px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#tabs button:hover {
+  color: #fff;
+}
+#tabs button[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}
+#tabs canvas {
+  width: 21px;
+  height: 25px;
+  display: block;
+}
+#make {
+  flex: none;
+  height: 38px;
+  margin-bottom: 5px;
+  padding: 0 16px;
+  border-radius: 19px;
+  background: #ffe14a;
+  color: #000;
+  font-weight: 600;
+}
+#make:hover {
+  background: #fff;
+}
+#make:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#meter {
+  flex: none;
+  height: 38px;
+  margin-bottom: 5px;
+  background: none;
+  color: #8f8f8f;
+  font-size: 14px;
+}
+#meter:hover,
+#meter[aria-pressed="true"] {
+  color: #fff;
+}
+
+#room {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: #111;
+}
+#note {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  max-width: 40ch;
+  padding: 0 20px;
+  color: #fff;
+  text-align: center;
+}
+#note:empty {
+  display: none;
+}
+@media (max-width: 760px) {
+  header {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  #meter {
+    order: -1;
+    height: 44px;
+    padding: 0 12px;
+  }
+  #make {
+    order: -1;
+    flex: 1;
+    width: auto;
+    height: 44px;
+    margin: 0 0 4px;
+    border-radius: 12px;
+  }
+  #tabs {
+    flex: 1 1 100%;
+  }
+  #tabs button {
+    height: 44px;
+  }
+}
+#version {
+  position: absolute;
+  left: 14px;
+  bottom: 10px;
+  margin: 0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #fff;
+  background: rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}

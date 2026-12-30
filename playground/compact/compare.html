@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portrait comparison</title>
+<style>
+*{box-sizing:border-box}
+body{font:14px system-ui;color:var(--foreground,#242527);margin:0 auto;max-width:1080px}
+header,nav,footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+header{margin:10px 0 14px}
+button,select{font:inherit;color:inherit;background:transparent;border:1px solid var(--border,#ccc);border-radius:9px;padding:7px 10px;cursor:pointer}
+select{min-width:0;flex:1;max-width:100%}
+option{color:CanvasText;background:Canvas}
+button:hover{background:var(--secondary,#eee)}
+button[aria-pressed=true]{background:var(--foreground,#242527);color:var(--background,#fff);border-color:transparent}
+main{display:grid;grid-template-columns:1fr 1fr;gap:2%;margin:14px 0}
+figure{margin:0;text-align:center;min-width:0}
+img{display:block;width:100%;height:auto;aspect-ratio:504/600;filter:drop-shadow(0 4px 4px #0002)}
+figcaption{margin-bottom:6px;font-weight:550}
+small,output{font:12px ui-monospace,monospace;color:var(--muted-foreground,#717171)}
+output{margin-left:auto}
+footer{justify-content:space-between;padding:6px 0 12px}
+#hold{touch-action:none;user-select:none}
+@media(max-width:520px){button,select{padding:6px;font-size:13px}output{font-size:11px}figcaption{font-size:12px}}
+</style>
+<header><button id="back" aria-label="Previous site">←</button><select aria-label="Site and material"></select><button id="next" aria-label="Next site">→</button></header>
+<nav><button>32 B</button><button>48 B</button><button>64 B</button><output></output></nav>
+<main>
+<figure><figcaption id="original"></figcaption><img alt="Original design"></figure>
+<figure><figcaption id="compact"></figcaption><img alt="Design from the compact portrait"></figure>
+</main>
+<footer><button id="hold">Hold to see original</button><small></small></footer>
+<script>
+const rows=/*DATA*/;
+const get=s=>document.querySelector(s),select=get('select'),buttons=[...document.querySelectorAll('nav button')],images=document.images;
+let size=1;
+rows.forEach((r,i)=>select.add(new Option(r.host+' · '+r.style,i)));
+function show(){
+ const r=rows[select.selectedIndex];
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i+1===size));
+ get('output').textContent=(select.selectedIndex+1)+' / '+rows.length;
+ get('#original').textContent='Original · '+r.bytes+' B';
+ get('#compact').textContent='Compact · '+buttons[size-1].textContent;
+ images[0].src=r.images[0]; images[1].src=r.images[size];
+ get('small').textContent='Seed '+r.seed+(r.images[0]===r.images[size]?' · Identical WebP':'');
+}
+function step(n){select.selectedIndex=(select.selectedIndex+n+rows.length)%rows.length;show()}
+get('#back').onclick=()=>step(-1);
+get('#next').onclick=()=>step(1);
+select.onchange=show;
+buttons.forEach((b,i)=>b.onclick=()=>{size=i+1;show()});
+const hold=get('#hold');
+function reveal(){images[1].src=images[0].src;get('#compact').textContent='Original'}
+hold.onpointerdown=e=>{hold.setPointerCapture(e.pointerId);reveal()};
+hold.onlostpointercapture=show;
+hold.onkeydown=e=>{if(e.key===' '||e.key==='Enter')reveal()};
+hold.onkeyup=hold.onblur=show;
+show();
+</script>
+</html>

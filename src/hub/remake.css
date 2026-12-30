@@ -1,0 +1,457 @@
+/* Cards from their sites: the sheet that shows how it goes and the line over the bar. The sheet and its buttons come from sheet.css. */
+/* The whole way as a small scene that repeats: the browser asks, pages open in the small window, their look flies over to the cards.
+   Without motion it stands at the moment when two of the three are done. */
+#remaker #path {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 384 / 196;
+  margin: 2px 0;
+  stroke: none;
+  border-radius: 14px;
+  background: light-dark(#e6ddd4, #211813);
+}
+#path :is(g, path, use) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+#path .face {
+  fill: light-dark(#fffbf7, #3d3027);
+}
+#path .hold {
+  fill: light-dark(#ede6df, #55443a);
+}
+#path .soft {
+  fill: light-dark(#c9bbb0, #7d695d);
+}
+#path .line {
+  stroke: light-dark(#e6ddd4, #4c3c32);
+}
+#path .shade {
+  filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.16));
+}
+/* Not under #path: what <use> repeats does not know its ancestors. */
+.art-ground {
+  fill: var(--ground);
+}
+.art-mark {
+  fill: var(--mark);
+}
+#path .made-up {
+  --ground: light-dark(#e6ddd4, #4c3c32);
+  --mark: light-dark(#cdbfb4, #6b574a);
+}
+/* The three sites: colors, when the turn of each comes and how far its look flies to the card */
+#path .s1 {
+  --ground: #ffdccb;
+  --mark: #ea4f2d;
+  --late: 0s;
+  --far: -243px;
+}
+#path .s2 {
+  --ground: #24357f;
+  --mark: #ffce3d;
+  --late: 1.6s;
+  --far: -175px;
+}
+#path .s3 {
+  --ground: #cdeed6;
+  --mark: #14794a;
+  --late: 3.2s;
+  --far: -107px;
+}
+#path .real.s3,
+#path :is(.fly, .ask, .hand) {
+  opacity: 0;
+}
+#path .globe {
+  fill: none;
+  stroke: light-dark(#5a4a42, #cdb9ad);
+  stroke-width: 1.3;
+}
+#path .allow rect {
+  fill: var(--accent);
+}
+#path .allow text {
+  fill: var(--on-accent);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+#path .hand {
+  fill: #111;
+  stroke: #fff;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 2px 0 6px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.steps li {
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0 auto 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+}
+#remakewhy strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.panel > .fine {
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #path :is(.site, .fly, .real, .reals, .ask, .allow, .hand, .little),
+  .steps li {
+    animation: 10s linear infinite both;
+  }
+  #path .ask {
+    animation-name: ask;
+  }
+  #path .allow {
+    animation-name: allow;
+  }
+  #path .hand {
+    animation-name: hand;
+  }
+  #path .little {
+    animation-name: little;
+  }
+  #path .reals {
+    animation-name: reals;
+  }
+  #path .site {
+    animation-name: site;
+    animation-delay: var(--late);
+  }
+  #path .fly {
+    animation-name: fly;
+    animation-delay: var(--late);
+  }
+  #path .real {
+    animation-name: real;
+    animation-delay: var(--late);
+  }
+  .steps li:nth-child(1) {
+    animation-name: step-1;
+  }
+  .steps li:nth-child(2) {
+    animation-name: step-2;
+  }
+  .steps li:nth-child(3) {
+    animation-name: step-3;
+  }
+}
+@keyframes ask {
+  0%,
+  3% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+    animation-timing-function: var(--out);
+  }
+  6%,
+  19% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: var(--out);
+  }
+  21%,
+  100% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@keyframes hand {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translate(236px, 140px);
+  }
+  8% {
+    opacity: 1;
+    transform: translate(236px, 140px);
+    animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+  15%,
+  19% {
+    opacity: 1;
+    transform: translate(190px, 99px);
+  }
+  21%,
+  100% {
+    opacity: 0;
+    transform: translate(190px, 99px);
+  }
+}
+@keyframes allow {
+  0%,
+  15.5% {
+    transform: none;
+    animation-timing-function: var(--out);
+  }
+  17% {
+    transform: scale(0.93);
+    animation-timing-function: var(--out);
+  }
+  18.5%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes little {
+  0%,
+  21% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+    animation-timing-function: var(--out);
+  }
+  24%,
+  95% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+/* These three run later for the second and the third site. All of them are over before their next turn comes into sight. */
+@keyframes site {
+  0%,
+  25% {
+    opacity: 0;
+    animation-timing-function: var(--out);
+  }
+  27%,
+  88% {
+    opacity: 1;
+  }
+  89%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fly {
+  0%,
+  37% {
+    opacity: 0;
+    transform: scale(0.9);
+    animation-timing-function: var(--out);
+  }
+  39% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(var(--far), -49px) scale(1.5);
+  }
+  47%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--far), -49px) scale(1.6);
+  }
+}
+@keyframes real {
+  0%,
+  44% {
+    opacity: 0;
+    animation-timing-function: var(--out);
+  }
+  46%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes reals {
+  0%,
+  33% {
+    opacity: 0;
+  }
+  34%,
+  95% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes step-1 {
+  0% {
+    opacity: 0.45;
+  }
+  3%,
+  20% {
+    opacity: 1;
+  }
+  22%,
+  100% {
+    opacity: 0.45;
+  }
+}
+@keyframes step-2 {
+  0%,
+  20% {
+    opacity: 0.45;
+  }
+  22%,
+  42% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    opacity: 0.45;
+  }
+}
+@keyframes step-3 {
+  0%,
+  42% {
+    opacity: 0.45;
+  }
+  44%,
+  95% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.45;
+  }
+}
+#remaker {
+  overflow-y: auto;
+}
+/* One line for all of the work: what was added, how far it is, what is left */
+#job {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: 84px;
+  translate: -50% 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: max-content;
+  max-width: min(700px, calc(100vw - 20px));
+  min-height: 52px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--face);
+  color: var(--ink);
+  box-shadow: var(--float);
+  font-size: 14px;
+  transition:
+    opacity 0.2s var(--out),
+    transform 0.2s var(--out),
+    visibility 0.2s,
+    display 0.2s allow-discrete;
+  @starting-style {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+#job[hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+  transition-duration: 0.14s;
+}
+#job button {
+  position: relative;
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+}
+#job button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  #job button:not(#jobgo):hover {
+    background: light-dark(rgb(90 45 20 / 0.1), rgb(255 235 220 / 0.14));
+  }
+}
+#jobtext {
+  position: relative;
+  margin-right: 10px;
+  font-variant-numeric: tabular-nums;
+}
+#job #jobgo {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+#job #jobgo.quiet {
+  background: light-dark(rgb(90 45 20 / 0.12), rgb(255 235 220 / 0.14));
+  color: inherit;
+}
+#job #jobclose {
+  width: 36px;
+  padding: 0;
+}
+#gone {
+  position: absolute;
+  inset: 0;
+  background: light-dark(rgb(255 158 77 / 0.32), rgb(255 158 77 / 0.24));
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  transition: transform 0.4s linear;
+}
+/* While something else has the place: an opened card or pack, chosen cards, a sheet. */
+:is(.open, .inside, .importing) #job {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* Only in a narrow window they share the place, see #toast in hub.css. */
+@media (max-width: 1179px) {
+  body:has(#toast:not([hidden])) #job {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+@media (max-width: 560px) {
+  #job {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: calc(100vw - 20px);
+    padding-left: 8px;
+  }
+  #jobtext {
+    flex: 1 0 100%;
+    box-sizing: border-box;
+    padding: 9px 13px 3px;
+    margin: 0;
+  }
+}
+[data-keys] #job {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #job {
+    scale: none !important;
+    transform: none !important;
+  }
+}

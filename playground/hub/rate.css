@@ -1,0 +1,28 @@
+.rate {
+  position: fixed;
+  z-index: 9;
+  left: 50%;
+  top: max(8px, env(safe-area-inset-top, 0px));
+  translate: -50% 0;
+  padding: 4px 12px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.75);
+  color: #fff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.test {
+  width: max-content;
+  margin: 0;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  padding: 10px 14px;
+  font:
+    12px / 1.5 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  pointer-events: auto;
+}

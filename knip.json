@@ -1,0 +1,4 @@
+{
+  "entry": ["src/entrypoints/**/*.ts", "playground/{main,bare,hub/main,gallery/main,compact/draw,compact/render,compact/budget,sites/photograph,sites/read}.ts", "tests/{browser,unit}/*.ts", "playground/**/vite.config.ts", "store/*.ts"],
+  "project": ["src/**/*.ts", "playground/**/*.ts", "tests/**/*.ts", "store/*.ts", "*.ts", "!**/dist/**"]
+}

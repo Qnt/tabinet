@@ -1,0 +1,859 @@
+/* The card on the stage, its hover controls and its menu. Shared by the prototype and the extension. */
+@import "./palette.css";
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  white-space: nowrap;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+#stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+#stats {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  top: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.64);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+/* At rest there is only the card. Its controls wait beside it and show up when the pointer comes near. */
+#room {
+  --row: light-dark(#f3ece5, #44352c);
+  --lift: 0 6px 22px rgb(var(--shade) / 0.18);
+  --move: cubic-bezier(0.77, 0, 0.175, 1);
+  --sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+#room button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#room svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#room svg text {
+  fill: currentColor;
+  stroke: none;
+  font:
+    600 10.5px / 1 system-ui,
+    sans-serif;
+}
+#room svg .solid {
+  fill: currentColor;
+  stroke: none;
+}
+#tools {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  opacity: 0;
+  transform: translateX(-6px);
+  pointer-events: none;
+  transition:
+    opacity 0.16s var(--out),
+    transform 0.16s var(--out);
+}
+#tools.on,
+#tools:focus-within {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+#tools.off {
+  visibility: hidden;
+}
+#tools button {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--face);
+  box-shadow: var(--lift);
+  color: var(--ink);
+  transition:
+    transform 0.14s var(--out),
+    background-color 0.12s;
+}
+#tools button:active {
+  transform: scale(0.94);
+}
+#tools svg {
+  width: 18px;
+  height: 18px;
+}
+#tools button::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+#tools button::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%) scale(0.97);
+  transform-origin: 0 50%;
+  padding: 5px 10px;
+  border-radius: 14px;
+  background: var(--face);
+  box-shadow: var(--lift);
+  color: var(--ink);
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A page that already has a card: since when, and what to do about it. */
+#kept {
+  position: absolute;
+  translate: -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  color: #fff;
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s var(--out);
+}
+#kept.on {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.22s var(--out) 0.12s;
+}
+#kept p {
+  margin: 0;
+  line-height: 20px;
+}
+#kept div {
+  display: flex;
+  gap: 6px;
+}
+#kept button {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--face);
+  box-shadow: var(--lift);
+  color: var(--ink);
+  font-size: 14px;
+  transition:
+    transform 0.14s var(--out),
+    background-color 0.12s;
+}
+#kept button:active {
+  transform: scale(0.97);
+}
+/* The card has gone through the edge of the window. */
+#flare {
+  position: absolute;
+  top: 0;
+  width: 260px;
+  height: 96px;
+  margin-left: -130px;
+  background:
+    radial-gradient(18% 34% at 50% 0, #fff, transparent), radial-gradient(50% 100% at 50% 0, currentColor, transparent);
+  transform-origin: 50% 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* A card just made: a note, if there is anything to say, and the one thing left to do. As wide as the card; its place is
+   written by the view, so that it moves together with the card. */
+#ask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  gap: 8px;
+  height: 44px;
+  font-size: 16px;
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+  transition:
+    opacity 0.12s var(--out),
+    transform 0.14s var(--out);
+}
+#ask.on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity 0.22s var(--out),
+    transform 0.22s var(--out);
+}
+#memo {
+  flex: 1;
+  height: 100%;
+  margin: 0;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--face);
+  box-shadow: var(--lift);
+  color: var(--ink);
+  text-overflow: ellipsis;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#memo::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+#memo:focus {
+  outline: 2px solid var(--accent); /* with the caret it shows where one writes */
+  outline-offset: 0;
+}
+#keep-it {
+  flex: none;
+  height: 100%;
+  padding: 0 22px;
+  border-radius: 24px;
+  background: var(--accent);
+  box-shadow: var(--lift);
+  color: var(--on-accent);
+  font-weight: 600;
+  transition:
+    transform 0.14s var(--out),
+    background-color 0.12s;
+}
+#keep-it:active {
+  transform: scale(0.97);
+}
+
+/* These lie on the bare ground of a site, light or dark: the ring has a light and a dark line. */
+:is(#tools, #kept, #ask) button:focus-visible {
+  box-shadow: 0 0 0 6px var(--face);
+}
+
+/* The menu: name, material, colours, then the details. It grows out of the button that opened it. */
+#panel {
+  position: absolute;
+  width: 324px;
+  height: min(604px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  background: var(--solid);
+  box-shadow: 0 10px 30px rgb(var(--shade) / 0.24);
+  color: var(--ink);
+  font-size: 14px;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    opacity 0.2s var(--out),
+    transform 0.2s var(--out),
+    display 0.2s allow-discrete;
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+#panel[hidden] {
+  opacity: 0;
+  transform: scale(0.97);
+  pointer-events: none;
+  transition-duration: 0.13s;
+}
+#panel.instant {
+  transition: none;
+}
+#top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 12px 6px;
+}
+#named {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+#c-name {
+  flex: 1;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#c-name::placeholder {
+  color: var(--soft);
+  font-weight: 500;
+}
+#c-name:focus {
+  background: var(--hold);
+  outline: 0;
+}
+#close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 9px;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  transition:
+    transform 0.14s var(--out),
+    background-color 0.12s;
+}
+#close svg {
+  width: 18px;
+  height: 18px;
+}
+#close:active {
+  transform: scale(0.94);
+}
+#body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#styles {
+  flex: none;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  margin: 0 12px;
+}
+#styles .mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% / var(--n));
+  height: calc(100% / var(--rows));
+  border-radius: 12px;
+  background: var(--accent);
+  transition: transform 0.2s var(--move);
+}
+#styles button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 62px;
+  padding: 0;
+  border-radius: 12px;
+  background: none;
+}
+#styles canvas {
+  width: 42px;
+  height: 50px;
+  display: block;
+  transition: transform 0.14s var(--out);
+}
+#styles button:active canvas {
+  transform: scale(0.94);
+}
+#material {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 20px 4px;
+}
+h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--soft);
+}
+#inks {
+  flex: none;
+  display: flex;
+  margin: 0 14px 8px;
+  height: 36px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px light-dark(rgb(43 26 20 / 0.16), rgb(255 236 222 / 0.2));
+}
+.ink {
+  position: relative;
+  flex: 1;
+  color: #fff;
+}
+.ink.light {
+  color: #000;
+}
+.ink input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ink input:focus-visible {
+  outline-offset: -3px;
+}
+::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+#controls {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 14px 10px;
+  scrollbar-width: none;
+}
+#controls.above {
+  mask-image: linear-gradient(transparent, #000 18px);
+}
+#controls.below {
+  mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
+}
+#controls.above.below {
+  mask-image: linear-gradient(transparent, #000 18px calc(100% - 26px), transparent);
+}
+
+/* Every detail is a row of one height; a slider is the whole row */
+.row {
+  position: relative;
+  flex: none;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 4px 0 12px;
+  border-radius: 12px;
+  background: var(--row);
+  overflow: hidden;
+}
+.row output,
+.word {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.row output {
+  padding-right: 8px;
+}
+.word {
+  padding: 0 7px 0 0;
+  color: var(--soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The pictures and the filled part already say it; the words come when a person is at that very row. */
+.row output,
+.word {
+  opacity: 0;
+  transition: opacity 0.16s var(--out);
+}
+.slide:active output,
+.slide:has(:focus-visible) output,
+.pick:has(:focus-visible) .word {
+  opacity: 1;
+}
+.row > span:first-child,
+.row label {
+  white-space: nowrap;
+}
+.slide .fill {
+  position: absolute;
+  inset: 0;
+  background: light-dark(#e3d6ca, #5d4a3e);
+  transition: transform 0.22s var(--out);
+}
+.slide .fill::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ink);
+  opacity: 0;
+  transition:
+    transform 0.14s var(--out),
+    opacity 0.12s;
+}
+.slide:active .fill::after {
+  transform: scaleY(1.35);
+  opacity: 1;
+}
+.slide input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  appearance: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.slide input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 36px;
+}
+.slide label,
+.slide output {
+  position: relative;
+  pointer-events: none;
+}
+.set {
+  flex: none;
+  position: relative;
+  display: flex;
+}
+.set .mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% / var(--n));
+  height: 100%;
+  border-radius: 8px;
+  background: var(--accent);
+  transition: transform 0.18s var(--move);
+}
+.set label {
+  position: relative;
+  flex: 1 0 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: var(--soft);
+  cursor: pointer;
+  transition: color 0.12s;
+}
+.set label.text {
+  padding: 0 8px;
+}
+.set label:has(:checked) {
+  color: var(--on-accent);
+}
+.set svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.14s var(--out);
+}
+.set label:active svg {
+  transform: scale(0.9);
+}
+.set input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.flip input {
+  position: relative;
+  flex: none;
+  margin: 0 4px 0 auto;
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: light-dark(#8d7a6d, #8f7b6e);
+  cursor: pointer;
+  transition: background-color 0.16s;
+}
+.flip input::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: #fff;
+  transition:
+    transform 0.16s var(--out),
+    background-color 0.16s;
+}
+.flip input:checked {
+  background: var(--accent);
+}
+.flip input:checked::after {
+  transform: translateX(16px);
+  background: var(--on-accent);
+}
+.row:has(:is([type="range"], [type="radio"]):focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+#foot {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 8px 14px 14px;
+}
+#foot button {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--hold);
+  transition:
+    transform 0.14s var(--out),
+    background-color 0.12s,
+    opacity 0.12s;
+}
+#foot button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+#foot #undo {
+  width: 36px;
+  padding: 0 9px;
+}
+#foot svg {
+  width: 18px;
+  height: 18px;
+}
+#foot #roll2 {
+  flex: 1;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #tools button:hover,
+  #kept button:hover,
+  #close:hover {
+    background: var(--hold);
+  }
+  #tools button:hover::after {
+    opacity: 1;
+    transform: translateY(-50%);
+    transition:
+      opacity 0.125s var(--out) 0.38s,
+      transform 0.125s var(--out) 0.38s;
+  }
+  #tools.warm button:hover::after {
+    transition: none;
+  }
+  #c-name:hover:not(:focus),
+  #styles button:hover:not([aria-pressed="true"]) {
+    background: var(--row);
+  }
+  .set:has(label:nth-of-type(4):last-of-type) label {
+    flex-basis: 25px;
+  }
+  .pick:hover .word {
+    opacity: 1;
+  }
+  .slide:hover:not(:active) .fill::after {
+    opacity: 0.55;
+  }
+  .set label:hover:not(:has(:checked)) {
+    color: var(--ink);
+  }
+  #foot button:hover:not(:disabled) {
+    background: light-dark(#dccfc3, #5d4a3e);
+  }
+}
+#tools button:focus-visible::after {
+  opacity: 1;
+  transform: translateY(-50%);
+}
+
+/* Without a pointer: while the finger is on the row, and after a tap until the next one. */
+@media (hover: none) {
+  .pick:focus-within .word {
+    opacity: 1;
+  }
+}
+@media (max-width: 760px) {
+  #ask {
+    height: 48px;
+  }
+  #kept button {
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 22px;
+  }
+  #tools {
+    flex-direction: row;
+    gap: 10px;
+    transform: translateY(-6px);
+  }
+  #tools button {
+    width: 44px;
+    height: 44px;
+    padding: 13px;
+  }
+  #tools button::after {
+    display: none;
+  }
+  #panel {
+    left: 8px !important;
+    right: 8px;
+    top: auto !important;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    height: 50%;
+    transition:
+      transform 0.32s var(--sheet),
+      display 0.32s allow-discrete;
+    @starting-style {
+      opacity: 1;
+      transform: translateY(calc(100% + 16px));
+    }
+  }
+  #panel[hidden] {
+    opacity: 1;
+    transform: translateY(calc(100% + 16px));
+    transition-duration: 0.22s;
+  }
+  #top {
+    position: relative;
+    padding-top: 16px;
+    touch-action: none;
+  }
+  #top::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 7px;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 2px;
+    background: var(--soft);
+    opacity: 0.45;
+  }
+  #close {
+    width: 44px;
+    height: 44px;
+    padding: 13px;
+  }
+  #c-name {
+    height: 44px;
+  }
+  #body {
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  #body.below {
+    mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
+  }
+  #controls {
+    overflow: visible;
+  }
+  #controls.above,
+  #controls.below {
+    mask-image: none !important;
+  }
+  #styles button {
+    height: 64px;
+  }
+  #inks,
+  .row {
+    height: 46px;
+  }
+  .set label {
+    flex-basis: 40px;
+    height: 38px;
+  }
+  .slide input::-webkit-slider-thumb {
+    height: 46px;
+  }
+  .slide .fill::after {
+    top: 14px;
+    bottom: 14px;
+  }
+  #foot button {
+    height: 44px;
+    border-radius: 22px;
+  }
+  #foot #undo {
+    width: 44px;
+    padding: 0 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #panel,
+  #panel[hidden] {
+    transform: none;
+    transition:
+      opacity 0.15s,
+      display 0.15s allow-discrete;
+  }
+  #panel {
+    @starting-style {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  #panel[hidden] {
+    opacity: 0;
+  }
+  #tools,
+  #ask {
+    transform: none;
+  }
+  .mark,
+  .slide .fill,
+  .flip input::after {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>%NAME%: card gallery</title>
+<meta name="claude:search" content="Fourteen collectible card designs made from the layout and colors of a website: engraved postage stamp, mother-of-pearl, ceramic, embroidery, enamel, hologram, watercolor mountains, sales receipt with a QR code, glass blocks, retro computer, gum insert with a car, a circuit board, a wall with graffiti and a neon sign. Pick a site, shuffle a card or change its details by hand. Also: website portrait, trading card generator, stamp.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<header>
+  <h1>Card gallery</h1>
+  <nav id="sites" aria-label="Sites"></nav>
+  <button id="again" type="button">Shuffle all</button>
+  <p id="notice" role="alert" hidden>These cards need WebGL 2, and this browser has it turned off. Turn on hardware acceleration in the browser settings and reload the page.</p>
+</header>
+<main id="sheet"></main>
+<dialog id="big" aria-labelledby="bigname">
+  <div id="stage"><canvas id="bigpic"></canvas></div>
+  <div id="side">
+    <div class="bar"><h2 id="bigname"></h2><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button><button id="close" type="button">Close</button></div>
+    <button id="roll" type="button">Shuffle</button>
+    <p>Details you set by hand stay when you shuffle.</p>
+    <div id="panel"></div>
+    <div class="bar"><button id="reset" type="button">Original</button></div>
+  </div>
+</dialog>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>%NAME%: a site becomes a card</title>
+<meta name="claude:search" content="A prototype of a browser extension that turns a website into a collectible card. The page moves back, its blocks regroup into a card, a material such as embroidery, enamel, ceramics or hologram spreads over it. Then the person rerolls the design or edits every detail by hand: material, colours, edge, name. Also: card maker, design randomizer, website to card animation.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<h1 class="sr">%NAME%: a site becomes a card</h1>
+<header>
+  <nav id="tabs" aria-label="Sites"></nav>
+  <button id="meter" type="button" aria-pressed="false">Performance</button>
+  <button id="make" type="button">Make a card</button>
+</header>
+<main id="room">
+  <canvas id="stage" role="img" aria-label="Site"></canvas>
+  <p id="note" role="status">Loading the site</p>
+  <p id="stats" hidden></p>
+  <p id="version">Version 37</p>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

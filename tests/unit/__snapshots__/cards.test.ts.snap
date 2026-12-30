@@ -1,0 +1,5 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`a card made from a page and a non-zero seed never changes 1`] = `"bfc3ccc5cb049ff7"`;
+
+exports[`an automatic card never changes 1`] = `"1ae78850889b3355"`;
