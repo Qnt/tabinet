@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { outlines } from '../../outlines.ts';
-import { NAME } from '../../src/name';
+import { NAME } from '../../src/name.ts';
 
 // The prototype page of the collection: the hub of the extension with a sample instead of the database.
 export default defineConfig({

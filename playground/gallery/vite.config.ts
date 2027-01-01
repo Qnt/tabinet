@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { outlines } from '../../outlines.ts';
-import { NAME } from '../../src/name';
+import { NAME } from '../../src/name.ts';
 
 // The gallery of designs: every material as a card of the same site, with all its settings.
 export default defineConfig({
