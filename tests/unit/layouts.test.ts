@@ -51,3 +51,15 @@ test('what is pinned shares one shelf above all others', () => {
   const { places } = shelves(1, 40, box, [1, 1]);
   expect(places[1].y).toBe(places[0].y); // a card beside a pack
 });
+
+test('a few cards fill a row before they start the next', () => {
+  const wide = { ...box, w: 1370 },
+    rows = (n: number) => {
+      const { places } = shelves(0, n, wide);
+      return [...new Set(places.map(p => p.y))].map(y => places.filter(p => p.y === y).length);
+    };
+  expect(rows(2)).toEqual([2]);
+  expect(rows(4)).toEqual([4]);
+  expect(rows(7)).toEqual([5, 2]);
+  expect(shelves(0, 4, wide).places[0].w).toBe(230);
+});

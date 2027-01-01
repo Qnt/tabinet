@@ -46,7 +46,8 @@ function fit(all: readonly Shelf[], box: Box, most = 230): Place[] | null {
         (box.h - gap * (r - 1) - apart - up * 34) / (r * 1.2 + up * 0.03),
         most,
       );
-    if (w > best) {
+    // Of equal sizes the one with more columns: a few cards fill a row before they start the next.
+    if (w >= best) {
       best = w;
       cols = c;
     }

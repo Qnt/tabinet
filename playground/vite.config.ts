@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { outlines } from '../outlines.ts';
-import { NAME } from '../src/name';
+import { NAME } from '../src/name.ts';
 
 // The prototype page: the same card and menu as in the extension, over photographs of invented sites.
 export default defineConfig({
