@@ -1948,26 +1948,21 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     $('tabs').append(b);
   }
   // The mark of the view that is on: a second row of the same words, uncovered only there, see hub.css. It slides to the
-  // view that was pressed, and under the finger it already leans that way.
+  // view that was pressed, and only once it is chosen.
   const on = el('div', { id: 'on' }),
-    views = Array.from($('tabs').querySelectorAll('button')),
-    LEAN = 7;
-  let marked = 0;
+    views = Array.from($('tabs').querySelectorAll('button'));
   on.setAttribute('aria-hidden', 'true');
   on.append(...views.map(b => el('span', { textContent: b.textContent })));
   $('tabs').append(on);
-  function slide(lean?: Element | null) {
+  function slide() {
     const at = views.findIndex(b => b.dataset.id === axis),
       wide = views.map(b => Number.parseFloat(getComputedStyle(b).width) || 0),
-      sum = (list: number[]) => list.reduce((a, w) => a + w, 0),
-      to = lean ? Math.sign(views.indexOf(lean as HTMLButtonElement) - at) : 0;
+      sum = (list: number[]) => list.reduce((a, w) => a + w, 0);
     wide.forEach((w, i) => {
       (on.children[i] as HTMLElement).style.width = `${w}px`;
     });
-    if (at !== marked || to) on.classList.toggle('back', at === marked ? to < 0 : at < marked);
-    marked = at;
-    on.style.setProperty('--left', `${sum(wide.slice(0, at)) - (to < 0 ? LEAN : 0)}px`);
-    on.style.setProperty('--right', `${sum(wide.slice(at + 1)) - (to > 0 ? LEAN : 0)}px`);
+    on.style.setProperty('--left', `${sum(wide.slice(0, at))}px`);
+    on.style.setProperty('--right', `${sum(wide.slice(at + 1))}px`);
   }
   /** Makes the words of a bar fit into it: a phone may show all letters larger than the style sheet says. */
   function fit(bar: HTMLElement, row: HTMLElement, spare = 4) {
@@ -1988,17 +1983,6 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     fit($('chosen'), $('chosen'), 1);
     slide();
   };
-  let leaning = false;
-  $('tabs').addEventListener('pointerdown', e => {
-    leaning = true;
-    slide((e.target as Element).closest('button'));
-  });
-  for (const end of ['pointerup', 'pointercancel'])
-    window.addEventListener(end, () => {
-      if (!leaning) return;
-      leaning = false;
-      slide();
-    });
   // The buttons too: larger letters or another font change them and not the row.
   const row = new ResizeObserver(fits);
   for (const b of [$('foot-bar'), $('tabs'), $('chosencount'), $('pinchosen'), ...views]) row.observe(b);
@@ -2035,8 +2019,11 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     walked = false;
     home(start(), true);
   };
-  // The field keeps the focus until the click: without words, losing it would already close the search under the pointer.
-  $('clear').onmousedown = e => e.preventDefault();
+  // A press on the icon, the count or the cross leaves the focus in the field: without words, losing it would close the
+  // search under the pointer, and the icon would open it again on release.
+  $('find').onmousedown = e => {
+    if (e.target !== q) e.preventDefault();
+  };
   $('clear').onclick = e => {
     e.preventDefault(); // it lies in the label of the field
     find('');

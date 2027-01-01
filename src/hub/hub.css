@@ -597,17 +597,7 @@ body :focus-visible {
 }
 
 /* The view that is on: a second row of the same words, uncovered only there. Words and ground change together as the
-   opening slides; its front edge is quicker than the back one, so it stretches on the way. */
-@property --left {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-@property --right {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
+   opening slides. Both its edges keep one pace: with a quicker front edge it stretched on the way and looked jerky. */
 #tabs {
   position: relative;
   min-width: 0;
@@ -626,12 +616,7 @@ body :focus-visible {
   color: var(--on-accent);
   clip-path: inset(3px var(--right) 3px var(--left) round 19px);
   pointer-events: none;
-  transition:
-    --left 0.26s var(--out),
-    --right 0.16s var(--out);
-}
-#on.back {
-  transition-duration: 0.16s, 0.26s;
+  transition: clip-path 0.2s var(--out);
 }
 #on span {
   flex: none;
