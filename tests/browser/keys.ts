@@ -166,9 +166,17 @@ try {
   await toCard();
   await key('Enter');
   await page.waitForSelector('#room.live', { timeout: 30_000 });
+  // The upper floor of the bar opens on its first button; Escape puts away one thing at a time.
+  await page.locator('#acts').focus();
+  await key('Enter');
+  assert.equal(await focus(), 'tune');
   await page.locator('#pack').focus();
   await key('Enter', 'Escape');
   assert.equal(await focus(), 'pack');
+  await key('Escape');
+  assert.equal(await focus(), 'acts');
+  assert.equal(await page.locator('#tune').isVisible(), false);
+  assert.ok(await opened(), 'the card is still open');
 
   // A closed pack is leafed through by the pointer that crosses it; the tab above it opens it too.
   await key('Escape');
@@ -435,12 +443,12 @@ try {
     await rest();
     await hub(h => h.tell('Couldn’t save. Reload the page and try again'));
     const apart = await page.evaluate(() => {
-      const [a, b] = ['toast', 'about'].map(id => document.getElementById(id)?.getBoundingClientRect());
+      const [a, b] = ['toast', 'dock'].map(id => document.getElementById(id)?.getBoundingClientRect());
       return (
         !!a?.width && !!b?.width && (a.left >= b.right || b.left >= a.right || a.top >= b.bottom || b.top >= a.bottom)
       );
     });
-    assert.ok(apart, `the message is clear of the title at ${width}`);
+    assert.ok(apart, `the message is clear of the bar at ${width}`);
   }
   assert.deepEqual(errors, []);
   console.log('ok keyboard, deleting, leafing');

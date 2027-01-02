@@ -37,7 +37,7 @@ export function createBack({ $, note, close, covered, press }: Host) {
     foot = el('div', { id: 'back-foot' }, link, date),
     face = el('div', { id: 'back-card' }, why, foot),
     side = el('div', { id: 'back-side', hidden: true }, face),
-    // Both sides by name under the address, the one that is up is marked. The whole of it is one button.
+    // Both sides by name in the bar, the one that is up is marked. The whole of it is one button.
     button = el(
       'button',
       { id: 'turn', type: 'button' },
@@ -133,6 +133,8 @@ export function createBack({ $, note, close, covered, press }: Host) {
     side.hidden = !back;
     stage.inert = back;
     room.classList.toggle('back-up', back);
+    // Shuffle is seen on the front only. Its place stays, so that a second press does not land on another button. Edit turns the card itself.
+    for (const id of ['back', 'roll']) $<HTMLButtonElement>(id).disabled = back;
     fit();
     return true;
   }
@@ -318,6 +320,15 @@ export function createBack({ $, note, close, covered, press }: Host) {
       });
     },
     front,
+    /** The front is wanted, whatever was asked before. */
+    face(now = false) {
+      due = false;
+      save();
+      asked = 0;
+      if (now) front();
+      else if (goal) turn(false);
+      else name();
+    },
     /** It shows its back, or is on its way there. */
     up: () => goal > 0 || angle > 0,
     /** Where the card lies at rest. */

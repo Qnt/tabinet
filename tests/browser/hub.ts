@@ -124,6 +124,7 @@ try {
   assert.equal(await p.evaluate(() => location.hash), '');
   step('"Show in collection" shows this card in the tab that is already there');
 
+  await p.locator('#acts').click();
   await p.locator('#tune').click();
   await p.locator('#styles [data-id=board]').click();
   await p.locator('#c-name').fill('Перевал 7');

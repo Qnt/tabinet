@@ -151,7 +151,7 @@ body :focus-visible {
     transition: none !important;
   }
 }
-:is(.pop, #foot-bar, #inside, #job) svg {
+:is(.pop, #foot-bar, #inside, #job, #about) svg {
   display: block;
   margin: 0 auto;
   width: 18px;
@@ -497,18 +497,21 @@ body :focus-visible {
   font-weight: 600;
 }
 /* Frosted glass: the cards show through as soft colour. The words on it are darker than elsewhere, any card may lie under them. */
-:is(.pop, .seg, #out) {
+:is(.pop, .seg, #out, #dock) {
   --soft: light-dark(#3a2a22, #f3e6dc);
   --hold: light-dark(rgb(90 45 20 / 0.1), rgb(255 235 220 / 0.14));
 }
 /* The bars are always there while the cards move, so their glass is drawn with the cards, tint and all, see painter.ts. */
-:is(.pop, #out) {
+:is(.pop, #out, #line, #floor > div) {
   background: light-dark(rgb(255 251 247 / 0.68), rgb(52 38 31 / 0.74));
   -webkit-backdrop-filter: blur(20px) saturate(1.7);
   backdrop-filter: blur(20px) saturate(1.7);
 }
+:is(#line, #floor > div) {
+  background: light-dark(rgb(255 251 247 / 0.68), rgb(82 64 53 / 0.66));
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :is(.pop, .seg, #out) {
+  :is(.pop, .seg, #out, #line, #floor > div) {
     background: var(--face);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -729,8 +732,8 @@ body :focus-visible {
   box-sizing: border-box;
   margin: 0;
   width: max-content;
-  /* The words under an opened card take 520px in the middle. */
-  max-width: min(360px, 50vw - 284px);
+  /* The bar of an opened card takes 576px in the middle. */
+  max-width: min(360px, 50vw - 308px);
   padding: 16px 20px;
   border-radius: 26px;
   background: var(--face);
@@ -764,18 +767,11 @@ body :focus-visible {
     margin: 0 auto;
     max-width: min(420px, calc(100vw - 24px));
   }
-  /* The title is under an opened card, on a phone it is above it. */
+  /* The bar of an opened card is at the bottom. */
   body.open #toast {
     --away: translateY(-10px);
     top: calc(16px + env(safe-area-inset-top, 0px));
     bottom: auto;
-  }
-}
-@media (max-width: 760px) {
-  body.open #toast {
-    --away: translateY(10px);
-    top: auto;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
 }
 /* The opened card. Until its tile has arrived, only the buttons are there. */
@@ -795,10 +791,27 @@ body :focus-visible {
 #room.leaving * {
   pointer-events: none;
 }
-#room.leaving :is(#tools, #panel) {
+#room.leaving #panel {
   opacity: 0;
 }
-#tools #copy {
+/* The menu of a card is of the same glass as its bar, and what lies on it lets the glass through. */
+@media not ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
+  #room #panel {
+    --row: light-dark(rgb(90 45 20 / 0.07), rgb(255 235 220 / 0.07));
+    --hold: light-dark(rgb(90 45 20 / 0.11), rgb(255 235 220 / 0.14));
+    --soft: light-dark(#3a2a22, #f3e6dc);
+    background: light-dark(rgb(255 251 247 / 0.72), rgb(82 64 53 / 0.66));
+    -webkit-backdrop-filter: blur(20px) saturate(1.7);
+    backdrop-filter: blur(20px) saturate(1.7);
+    box-shadow:
+      0 10px 30px rgb(var(--shade) / 0.24),
+      inset 0 0 0 1px var(--rim);
+  }
+  #room #panel .slide .fill {
+    background: light-dark(rgb(90 45 20 / 0.13), rgb(255 235 220 / 0.17));
+  }
+}
+#floor #copy {
   display: grid;
   place-items: center;
 }
@@ -820,16 +833,16 @@ body :focus-visible {
   transition-duration: 0.16s;
 }
 @media (prefers-reduced-motion: reduce) {
-  #tools #copy svg {
+  #floor #copy svg {
     scale: none;
     transition: opacity 0.1s var(--out);
   }
 }
-#tools #copy.instant svg {
+#floor #copy.instant svg {
   transition: none;
 }
 /* A slow computer draws the picture for a while. */
-#tools button[aria-busy="true"] svg:first-child {
+#floor button[aria-busy="true"] svg:first-child {
   animation: busy 0.6s ease-in-out 0.3s infinite alternate;
 }
 @keyframes busy {
@@ -907,97 +920,209 @@ body :focus-visible {
 #back-date {
   color: var(--soft);
 }
-/* The design is changed on the front. */
-#room.back-up :is(#roll, #tune, #back) {
-  display: none;
-}
+/* The bar of the opened card, where that of the collection is otherwise, and of the same glass. What is always needed is in its row; the rest is on an upper floor. */
 #room #tools {
-  z-index: 2;
-}
-@media (max-width: 760px) {
-  #room #tools {
-    gap: 8px;
-    width: max-content;
-    max-width: calc(100vw - 16px);
-  }
-  /* The row keeps its places, so that a second tap does not land on another button. */
-  #room.back-up :is(#roll, #tune, #back):not([hidden]) {
-    display: block;
-    visibility: hidden;
-  }
-}
-@media (max-width: 430px) {
-  #room #tools {
-    gap: 3px;
-  }
-  #room #tools button {
-    flex: 0 1 44px;
-    min-width: 0;
-    height: auto;
-    aspect-ratio: 1;
-    padding: 0;
-  }
-  #room #tools button::before {
-    inset: -4px -1px;
-  }
-  #room #tools svg {
-    margin: auto;
-  }
+  display: none;
 }
 #about {
   position: fixed;
   z-index: 5;
-  left: 50%;
-  translate: -50% 0;
-  width: min(520px, calc(100vw - 40px));
-  text-align: center;
+  inset: auto 0 var(--keyboard);
+  display: grid;
+  justify-items: center;
+  padding: 0 6px max(16px, env(safe-area-inset-bottom, 0px));
   pointer-events: none;
+  transition: display 0.12s allow-discrete;
 }
-#about strong {
+/* Two pieces of glass, the row and over it the floor. Each fades itself: under a parent that fades it would not be blurred. What lies under them has been darkened for the card, so they are lighter than the bar. */
+#dock {
+  box-sizing: border-box;
+  width: min(576px, 100%);
+  color: var(--ink);
+}
+:is(#line, #floor > div) {
+  border-radius: 26px;
+  box-shadow:
+    0 6px 22px rgb(var(--shade) / 0.18),
+    inset 0 0 0 1px var(--rim);
+}
+#line {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  transition: opacity 0.16s var(--out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+#about[hidden] :is(#line, #floor > div) {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 0.12s;
+}
+#about button {
+  flex: none;
+  color: var(--ink);
+}
+#about button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#line {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+}
+/* The floor comes out from behind the row, which stays where it is. Its place is always kept, so nothing is laid out on the way. What is on it comes with it, in one move. */
+#floor {
+  /* The gap belongs to the bar: a press that lands in it puts nothing away. */
+  padding-bottom: 6px;
+}
+.up #floor {
+  pointer-events: auto;
+}
+#floor > div {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 4px;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 14px;
+  transition:
+    opacity 0.12s var(--out),
+    translate 0.16s var(--out),
+    visibility 0.16s;
+}
+.up #floor > div {
+  opacity: 1;
+  visibility: visible;
+  translate: none;
+  transition-duration: 0.16s, 0.22s, 0s;
+}
+/* The word under the sign is the same as its name elsewhere, and it changes with it: Pin and Unpin, Copy picture and Picture copied. */
+#about #floor button {
+  display: grid;
+  grid-template-rows: 18px auto;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  margin: 0;
+  padding: 11px 4px 9px;
+  border-radius: 22px;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: normal;
+}
+#floor button::after {
+  content: attr(data-tip);
+}
+#about #pin.in svg {
+  fill: currentColor;
+}
+#about :is(#roll, #back, #acts) {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 13px;
+  border-radius: 22px;
+}
+#about :is(#roll, #back, #acts):active {
+  scale: 0.94;
+}
+#about #floor button:active {
+  scale: 0.97;
+}
+#acts svg {
+  transition: rotate 0.2s var(--out);
+}
+#acts[aria-expanded="true"] svg {
+  rotate: 90deg;
+}
+#about svg .solid {
+  fill: currentColor;
+  stroke: none;
+}
+/* Signs without a word say it when the pointer rests on them. */
+#line button[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  translate: -50%;
+  padding: 5px 10px;
+  border-radius: 14px;
+  background: var(--face);
+  box-shadow: 0 6px 22px rgb(var(--shade) / 0.18);
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s var(--out);
+}
+.up #line button::after {
+  display: none;
+}
+#plate {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 10px 0 13px;
+}
+#plate > div {
+  flex: 1;
+  min-width: 0;
+}
+#plate a {
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#plate .icon {
+  flex: none;
+}
+#plate strong {
   display: block;
-  font-size: 20px;
-  line-height: 1.25;
+  font-size: 15px;
+  line-height: 1.3334;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
 }
 /* The title and the field it becomes take the same place, so that nothing moves when it is pressed. */
 #about :is(#rename, #retitle) {
   display: block;
-  max-width: 100%;
-  height: auto;
-  margin: -4px auto;
-  padding: 4px 10px;
+  box-sizing: border-box;
+  width: calc(100% + 12px);
+  height: 1.3334em;
+  margin: 0 -6px;
+  padding: 0 6px;
   border: 0;
-  border-radius: 12px;
-  background: none;
+  border-radius: 7px;
   color: var(--ink);
   font: inherit;
   letter-spacing: inherit;
-  text-align: center;
-  text-wrap: balance;
-  pointer-events: auto;
+  text-align: left;
+  white-space: nowrap;
 }
 #about #rename {
+  position: relative;
   cursor: text;
-  white-space: normal;
 }
 #rename span {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+}
+/* More room for a finger, upwards, where nothing else is. */
+#rename::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0 0;
 }
 #about #retitle {
-  width: calc(100% - 8px);
-  max-height: 2.5em;
-  margin: 0 auto;
-  padding: 0 6px;
-  overflow: auto;
+  overflow: auto hidden;
   outline: 0; /* the caret and the ground show where one writes */
-  border-radius: 6px;
-  background: var(--face);
-  box-shadow: 0 0 0 4px var(--face); /* no padding, or lines that are scrolled away would show in it */
+  background: var(--hold);
   resize: none;
   scrollbar-width: none;
 }
@@ -1005,121 +1130,66 @@ body :focus-visible {
   color: var(--soft);
   opacity: 1;
 }
-#about p {
+/* Where there is no room for the day it goes out of sight as a whole: it wraps into a second line, which is not seen. */
+#plate p {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  margin: 5px 0 0;
+  column-gap: 13px;
+  height: 1.4em;
+  margin: 0;
+  overflow: hidden;
   color: var(--soft);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
 }
-/* A long address gives way to the date. */
-#about p:has(#visit) {
+#plate p:has(button) {
   flex-wrap: nowrap;
 }
-#about p > span {
-  flex: none;
-  margin-left: 4px;
-}
-/* The address of the card is the way to its page. Under the pointer the apricot of the arrow fills the whole of it. */
-#visit {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  max-width: 100%;
-  height: 44px;
-  padding: 0 5px 0 14px;
-  border-radius: 22px;
-  background: var(--face);
-  color: var(--soft);
-  font-size: 15px;
-  text-decoration: none;
-  pointer-events: auto;
-  transition:
-    scale 0.16s var(--out),
-    color 0.16s var(--out);
-}
-#visit > :not(i) {
-  flex: none;
-}
-#visit span {
+#plate .site {
   flex: 0 1 auto;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-#visit b {
-  font-weight: 600;
-  color: var(--ink);
-  transition: color 0.16s var(--out);
-}
-#visit i {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-left: 3px;
-}
-#visit i::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  transition: scale 0.32s var(--out);
-}
-#visit i svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: var(--on-accent);
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-#visit:active {
-  scale: 0.97;
-}
-#about button {
+  min-width: 3em;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 18px;
-  background: var(--face);
-  color: var(--ink);
-  font-size: 14px;
-  pointer-events: auto;
 }
-/* The two sides of the card. The mark goes to the other one at the press, without waiting for the card. */
+#plate p > :not(.site) {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: 10px;
+  text-overflow: ellipsis;
+}
+#plate p > :not(.site)::before {
+  content: "·";
+  position: absolute;
+  right: calc(100% + 4px);
+}
+#plate p button {
+  height: auto;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+/* The two sides of the card, marked as the views are in the bar of the collection. The mark goes to the other one at the press, without waiting for the card. */
 #about #turn {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
-  width: 168px;
-  margin: 9px auto 0;
+  width: 124px;
+  height: 44px;
+  margin: 0 6px;
   padding: 0;
-  overflow: visible;
-}
-#turn::before {
-  content: "";
-  position: absolute;
-  inset: -4px;
+  border-radius: 22px;
+  font-size: 15px;
 }
 #turn em {
   position: absolute;
-  inset: 3px 50% 3px 3px;
-  border-radius: 20px;
-  background: var(--accent);
+  inset: 4px 50% 4px 0;
+  border-radius: 18px;
+  background: var(--hold);
   transition: transform 0.2s var(--out);
 }
 #turn.over em {
@@ -1127,56 +1197,70 @@ body :focus-visible {
 }
 #turn span {
   position: relative;
-  font-weight: 600;
   color: var(--soft);
   transition: color 0.16s var(--out);
 }
 #turn:not(.over) span:first-of-type,
 #turn.over span:last-of-type {
-  color: var(--on-accent);
+  color: var(--ink);
 }
-[data-keys] #turn * {
+#visit {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition:
+    scale 0.14s var(--out),
+    background-color 0.14s;
+}
+#about #visit svg {
+  width: 20px;
+  height: 20px;
+}
+#visit:active {
+  scale: 0.94;
+}
+/* No room for one row: the title and the page above, the sides and the signs under them. */
+@media (max-width: 560px) {
+  #line {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  #plate {
+    flex-basis: calc(100% - 44px);
+  }
+  #visit {
+    order: 1;
+  }
+  #about #turn {
+    order: 2;
+    width: 140px;
+    margin: 0 auto 0 0;
+  }
+  #about :is(#back, #roll, #acts) {
+    order: 3;
+  }
+}
+/* What is asked for with the keyboard is there at once. */
+[data-keys] :is(#dock, #dock *) {
   transition: none;
 }
-@media (max-width: 760px) {
-  #about #turn {
-    width: 200px;
-    height: 44px;
-    border-radius: 22px;
-  }
-}
-/* A phone on its side: there is no height to spare, but room to the left of the card. */
-@media (max-height: 480px) and (min-width: 545px) {
-  #about #turn {
-    position: absolute;
-    right: calc(50% + 28vh + 16px);
-    bottom: calc(100% + 32px);
-    width: 120px;
-    height: 44px;
-    margin: 0;
-    border-radius: 22px;
-  }
-}
-@media (max-height: 480px) and (min-width: 545px) and (max-width: 760px) {
-  #about #turn {
-    top: calc(100% + 32px);
-    bottom: auto;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  #turn em {
-    transition: none;
+  #about :is(#dock, #dock *) {
+    transition-property: opacity, color, background-color, visibility;
+    scale: none;
+  }
+  #about #floor > div {
+    translate: none;
   }
 }
 body.tuning #about,
 body.lifting #toast {
   display: none;
-}
-/* Here the card has been opened to do something with it, so its buttons do not wait for the pointer. */
-#room.live #tools:not(.off) {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
 }
 /* The bar and the one for chosen cards take turns. */
 #foot-bar > * {
@@ -1221,18 +1305,24 @@ body.open :is(#foot-bar, #inside) * {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  #visit:hover,
-  #visit:hover b {
-    color: var(--on-accent);
+  /* Wherever the way to the page is pointed at, the button answers: it lights up and stays where it is. */
+  #dock:has(a:hover) #visit {
+    background: color-mix(in oklab, var(--accent), #fff 22%);
   }
-  #visit:hover i::before {
-    scale: 40;
+  #plate .site:hover,
+  #plate p button:hover {
+    color: var(--ink);
   }
-  #about #rename:hover {
-    background: var(--face);
+  #about :is(#rename, #roll, #back, #acts):not(:disabled):hover,
+  #about #floor button:not(:disabled):hover {
+    background: var(--hold);
   }
   #turn:hover span {
     color: var(--ink);
+  }
+  #line button:hover::after {
+    opacity: 1;
+    transition-delay: 0.38s;
   }
   .seg button:hover,
   #themes button:not([aria-pressed="true"]):hover,
