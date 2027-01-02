@@ -422,12 +422,19 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
     if (pics) for (const t of pics) gl.deleteTexture(t);
     pics = null;
   }
-  function site(photo: HTMLCanvasElement, blocks: Tile[], desk: Vec3) {
+  /** `whole`: no card will be made of this page, so it is not taken apart. */
+  function site(photo: HTMLCanvasElement, blocks: Tile[], desk: Vec3, whole: boolean) {
     drop();
-    const s = split(photo, blocks);
-    page = { tiles: s.tiles, c0: page?.c0 || [0, 0] };
-    pics = [upload(photo), upload(s.noText), upload(s.bare, 0.5)];
-    s.noText.width = s.bare.width = 0;
+    const c0: Vec2 = page?.c0 || [0, 0];
+    if (whole) {
+      page = { tiles: [], c0 };
+      pics = [upload(photo)];
+    } else {
+      const s = split(photo, blocks);
+      page = { tiles: s.tiles, c0 };
+      pics = [upload(photo), upload(s.noText), upload(s.bare, 0.5)];
+      s.noText.width = s.bare.width = 0;
+    }
     V.uDesk = desk;
     still = 0;
   }
@@ -556,8 +563,8 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
   }
   function layPage() {
     if (!pics || !page) return;
-    bind(1, pics[1]);
-    bind(2, pics[2]);
+    bind(1, pics[1] ?? pics[0]);
+    bind(2, pics[2] ?? pics[0]);
     bind(0, pics[0]);
     send(use('ground'));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -874,14 +881,16 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
     wake() {
       still = 0;
     },
-    /** Where the pointer is, from -1 to 1; nothing when it has left. */
+    /** Where the pointer is, from -1 to 1; nothing when it has left. False: it was there already. */
     point(at?: Vec2) {
+      if (at && want.on && want.x === clamp(at[0], -1, 1) && want.y === clamp(at[1], -1, 1)) return false;
       want.on = !!at;
       still = 0;
       if (at) {
         want.x = clamp(at[0], -1, 1);
         want.y = clamp(at[1], -1, 1);
       }
+      return true;
     },
     /** A finger on the card, in pixels from the corner of the canvas. False: the card is not there, or is on its way. */
     press(px: number, py: number) {

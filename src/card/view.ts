@@ -325,7 +325,9 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     const [w, h] = roomy(),
       cut = cutPhoto(photo, blocks, w / h);
     stage.size(w, h, devicePixelRatio);
-    stage.site(cut.photo, cut.blocks, deskColour(cut.photo).map(v => v * 0.92) as Vec3);
+    // A stored card only fades in over the page. `known` is settled when a card is opened.
+    const whole = opening || mode !== 'page' ? known : !!env.get();
+    stage.site(cut.photo, cut.blocks, deskColour(cut.photo).map(v => v * 0.92) as Vec3, whole);
     layout(true);
   }
   function load(photo: ImageBitmap | HTMLImageElement | HTMLCanvasElement, blocks: Tile[]) {
@@ -717,11 +719,11 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
   });
 
   // ---------- design ----------
-  function change(card: Card, how: How = '', portrait = env.portrait()) {
+  function change(card: Card, how: How = '', portrait = env.portrait(), pins = mine().pins) {
     past.push(draft());
     if (past.length > 60) past.shift();
-    if (portrait === env.portrait()) mine().card = card;
-    else env.set({ ...mine(), card }, portrait);
+    if (portrait === env.portrait()) Object.assign(mine(), { card, pins });
+    else env.set({ ...mine(), card, pins }, portrait);
     save();
     put(how);
     tools();
@@ -776,29 +778,29 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     prepare();
   }
   // Name and colours fit every material. A detail of one material can only be kept together with that material.
-  function pin(key: string, on: boolean) {
+  function pinned(key: string, on: boolean, style = mine().card.style) {
     let a = mine().pins.filter(k => k !== key);
     if (on) {
       a.push(key);
       if (key !== 'style' && !common(key) && !a.includes('style')) a.push('style');
       if (key === 'style') {
-        const own = Cards.controls(mine().card.style).map(c => c.key);
+        const own = Cards.controls(style).map(c => c.key);
         a = a.filter(k => k === 'style' || common(k) || own.includes(k));
       }
     } else if (key === 'style') a = a.filter(common);
-    mine().pins = a;
-    save();
-    ways();
+    return a;
   }
   let group = 0; // a drag of a slider is one step back, not fifty
   function edit(key: string, value: Value, joined = false) {
+    const card = Cards.set(mine().card, key, value),
+      pins = pinned(key, true);
     if (joined && Date.now() - group < 900 && past.length) {
-      mine().card = Cards.set(mine().card, key, value);
+      Object.assign(mine(), { card, pins });
       save();
       put();
-    } else change(Cards.set(mine().card, key, value));
+    } else change(card, '', undefined, pins);
     if (joined) group = Date.now();
-    pin(key, true);
+    ways();
   }
   const auto = () => roll(env.portrait(), 0),
     // Not compared with `auto()`: a card made by an older version is still untouched. Every change by hand leaves a pin.
@@ -850,8 +852,8 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
         b.setAttribute('aria-label', name);
         b.onclick = e => {
           if (mine().card.style === id) return;
-          change(material(id), 'form');
-          pin('style', true);
+          change(material(id), 'form', undefined, pinned('style', true, id));
+          ways();
           panel(e);
         };
         b.onpointerenter = e => {
@@ -1015,9 +1017,7 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
   $('first').onpointerenter = () => foresee(whole(auto()));
   $('close').onclick = e => shut(e.detail === 0);
   $('first').onclick = e => {
-    change(auto(), 'form');
-    mine().pins = [];
-    save();
+    change(auto(), 'form', undefined, []);
     panel(e);
   };
   for (const { id, label, icon, run } of env.actions ?? []) {
@@ -1085,8 +1085,7 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     if (!spot) return;
     // While the hand is on a control the card lies straight: it is being looked at, not played with.
     if (['panel', 'tools', 'ask', 'kept'].some(id => $(id).contains(e.target as Node))) {
-      stage.point([0, 0]);
-      if (mode !== 'page') run();
+      if (stage.point([0, 0]) && mode !== 'page') run();
       return;
     }
     const r = room.getBoundingClientRect(),

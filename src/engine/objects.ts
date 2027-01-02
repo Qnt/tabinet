@@ -464,6 +464,16 @@ function settled() {
     look();
   });
 }
+let listening = false;
+/** Measures the answer of an idle graphics card, in time that is only waited away. */
+async function listen() {
+  if (listening) return;
+  listening = true;
+  const to = strips,
+    ms = await settled();
+  listening = false;
+  if (ms) to.quiet(ms);
+}
 // How many rows of a pass fit into a few milliseconds here; learnt from every strip, so a fast computer soon takes a whole card at once.
 let slice = 6;
 /** Smaller pieces while something else has to move smoothly. */
@@ -487,7 +497,9 @@ async function slowly(o: CardObject, w: number, h: number, job: number, idle?: (
   await warm(o.style, o.back);
   if (gone()) return false;
   if (have()) return true;
-  await frame();
+  // The graphics card has nothing of ours to do now: this is how long its answer alone takes.
+  await Promise.all([frame(), listen()]);
+  if (gone()) return false;
   const it = work(o, w, h);
   let ended = false,
     start = performance.now();
@@ -521,7 +533,10 @@ async function slowly(o: CardObject, w: number, h: number, job: number, idle?: (
         // A short remainder says little about how fast a full strip is.
         if (!y || rows >= wanted / 2) strips.record(q.name, q.w, rows, ms);
         y += rows;
-        if (next) await next;
+        if (next) {
+          void listen();
+          await next;
+        }
         if (gone()) return false;
         if (have()) return true;
       }

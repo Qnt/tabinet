@@ -56,6 +56,18 @@ The complaint (2026-12-26, Android phone): lag when cards scroll and when a card
 - Store a bound in half units only if decoding reproduces the exact original number. Other bounds retain their float64 values. Point flags are grouped at the end of each glyph to compress better. All 1,858 glyphs and paths matched the preceding build.
 - Candidate line breaks no longer allocate arrays of glyph positions. In headless Chromium, 1,400 layout calls for a nine-word title (200 rounds across seven faces) took 7.7 ms instead of 12.4 ms, median of 39 batches after six warmups. This excludes drawing. All 1,386 comparisons of title dimensions and all 28 reference PNGs matched.
 
+## Pacing of the bake and saved cards (2027-01-01)
+
+Measured in headless Chromium on an Apple M3 (ANGLE Metal), 1440 × 900 at 2x, on pages of the prototype.
+
+- A fence is polled by a timer that Chrome holds back to about 4 ms. The strip sizes took that wait for drawing time and grew slowly. Now the wait alone is measured with a fence after which nothing is drawn, at the start of a bake and in what is left of a frame after a strip, and the middle one of the last five is subtracted (about 3.5 ms on Metal, 1.1 ms with SwiftShader). A shader starts at 16 rows, and a strip grows at most fourfold. There is still one strip a frame.
+- The wait between the press and the start of the creation, medians of five runs: 236 to 293 ms before and 104 to 124 ms after for ten materials; graffiti 352 and 105, neon 349 and 140, board 371 and 189, insert 597 and 178. No late frames in either version. Shaders may have been cached.
+- In the demo collection the live card appeared after 731 to 746 ms before and 480 to 487 ms after (medians of 12 cards). About 480 ms of that is the flight.
+- With SwiftShader at 800 × 600 (medians of three runs): pearl 1,403 and 1,119 ms, insert 1,504 and 1,168 ms, neon 1,924 and 1,875 ms, with a similar number of late frames. Weak hardware graphics cards remain unmeasured.
+- The page under a stored card is no longer taken apart, since the card only fades in over it. Loading it took 69 to 86 ms before and 12 to 14 ms after, and two of the three page textures are gone.
+- A change of the design is stored once, not twice. Moving the pointer over the menu no longer redraws a card that already lies straight: 30 moves took 61 draws before and none after.
+- All 28 reference PNGs matched. Cards baked in strips matched the earlier version too, except 71 values of the graffiti card on Metal, which differ by one level from a bake in one piece in both versions.
+
 ## Next
 
 - Run "Speed test" behind "..." on the hub's demo page (`bun run hub`) on a real Mac and a phone. It takes about 20 s and shows frame rate, late frames and time to 3D.
