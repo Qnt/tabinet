@@ -399,7 +399,54 @@ body :focus-visible {
   text-align: left;
 }
 #files {
+  width: max-content; /* not what is left beside the place where it was last time */
   max-width: min(320px, calc(100vw - 20px));
+}
+/* The three themes in one row under the rest of the menu. */
+#themes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  min-width: 288px;
+  margin-top: 6px;
+  border-radius: 20px;
+  background: var(--hold);
+}
+#themes button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 calc(10px - var(--less, 0px));
+  border-radius: 20px;
+  color: var(--soft);
+  font-size: calc(14px * var(--fit, 1));
+  white-space: nowrap;
+}
+#themes svg {
+  margin: 0;
+}
+#themes button[aria-pressed="true"] {
+  background: none;
+  color: var(--on-accent);
+}
+/* Uncovered only over the theme that is on, as the mark of the views. */
+#worn {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  clip-path: inset(3px var(--right) 3px var(--left) round 17px);
+  transition: clip-path 0.2s var(--out);
+}
+/* One theme fades into the other. The page can be pressed meanwhile. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
 }
 .trial {
   display: flex;
@@ -1182,6 +1229,7 @@ body.open :is(#foot-bar, #inside) * {
     color: var(--ink);
   }
   .seg button:hover,
+  #themes button:not([aria-pressed="true"]):hover,
   #find:hover {
     color: var(--ink);
   }
@@ -1190,7 +1238,7 @@ body.open :is(#foot-bar, #inside) * {
     background: color-mix(in srgb, currentColor 9%, transparent);
   }
   #chosen button:hover,
-  .list button:hover {
+  .list button:not(#themes *):hover {
     background: var(--hold);
   }
   #bar:not(.seek) #find:hover > svg {
