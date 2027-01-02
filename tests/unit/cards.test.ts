@@ -175,3 +175,10 @@ test('a card in a material that is gone keeps its name and colours', () => {
   expect(e?.card.colors).toEqual(was.colors);
   expect(e?.pins).toEqual(['name']);
 });
+
+test('the material of the automatic card is known from the address alone', () => {
+  for (let i = 0; i < 60; i++) {
+    const s = { ...SITES[i % SITES.length], path: i ? '/p' + i : undefined };
+    expect(Cards.styleFor({ host: s.host, path: s.path })).toBe(Cards.roll(s, 0).style);
+  }
+});

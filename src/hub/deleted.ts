@@ -16,7 +16,8 @@ export function createDeleted($: <T extends HTMLElement = HTMLElement>(id: strin
     rows = new Map<GoneCard, HTMLButtonElement>(),
     picked = new Set<GoneCard>();
   let sure = false, // the question whether to delete for good is asked
-    busy = false;
+    busy = false,
+    emptying: ReturnType<typeof setTimeout> | undefined;
 
   /** Its stored picture, or its icon on the color of its page. */
   async function draw(c: GoneCard, canvas: HTMLCanvasElement) {
@@ -132,7 +133,8 @@ export function createDeleted($: <T extends HTMLElement = HTMLElement>(id: strin
   function shut(to?: HTMLElement) {
     sheet.shut(to);
     // The pictures of hundreds of cards are not kept for a sheet that is closed. By then it can't be seen.
-    setTimeout(() => $('bin').hidden && fill([]), 1000);
+    clearTimeout(emptying);
+    emptying = setTimeout(() => $('bin').hidden && fill([]), 1000);
   }
 
   function close() {

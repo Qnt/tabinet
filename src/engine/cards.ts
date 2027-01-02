@@ -601,6 +601,12 @@ const colors = (site: Portrait, mode: PaletteMode = 'site'): Colors => {
   return { paper, ink, a, b, c };
 };
 
+const chances = (site: Pick<Portrait, 'host' | 'path'>, seed: number) =>
+  rng((hash(site.host + (site.path || '')) + seed * 7919) >>> 0);
+/** The material of the automatic card, known before the page has been read. */
+const styleFor = (site: Pick<Portrait, 'host' | 'path'>): Style =>
+  STYLES[Math.floor(chances(site, 0)() * STYLES.length)][0];
+
 // Seed 0 is the automatic card. Any other seed changes material, details, colours and arrangement; `keep` survives.
 // The edge is always the material's own. It could be chosen once, so stored cards may still name another one.
 function roll(site: Portrait, seed = 0, kept: Keep = {}): Card {
@@ -611,7 +617,7 @@ function roll(site: Portrait, seed = 0, kept: Keep = {}): Card {
   for (const k in kept)
     if (k.startsWith('colors.')) tints[k.slice(7)] = kept[k];
     else keep[k] = kept[k];
-  const rnd = rng((hash(site.host + (site.path || '')) + seed * 7919) >>> 0),
+  const rnd = chances(site, seed),
     pick = <T>(a: readonly T[]) => a[Math.floor(rnd() * a.length)],
     style = (keep.style as Style | undefined) || pick(STYLES)[0],
     card: Draft = { style, seed, name: site.name, edge: 'own', ...defaults(style) };
@@ -672,4 +678,4 @@ function clean(card: Card): Card {
   return out as Card;
 }
 
-export { clean, controls, DETAILS, get, roll, STYLES, set, VARIANTS, wear };
+export { clean, controls, DETAILS, get, roll, STYLES, set, styleFor, VARIANTS, wear };

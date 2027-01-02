@@ -9,6 +9,7 @@
 - Beside "Okay, save it" lies the note of a new card (`memo` in `view.ts`), never required. Its keys are taken at the window before the card or the site hears them (`write`, `hush`). It goes to the store only with the card, and only if it was changed (`note` of `SaveMessage`).
 - If the page already has a card, `view.ts` shows it at once (`known`), with the ordinary buttons. There is no second card and no choice: Shuffle makes the stored one anew from the page as it is now (`rolled`), and every change is stored at once. The button that opens the card in the hub shows up when the place the card lives in has `hub()`.
 - A card and its menu also work without a site: `createCardView(env, { bare: true })`, then `take()` and `clear()` instead of `load()` and `open()`. The canvas is transparent, and the place adds its own buttons through `actions`. See `playground/bare.ts` for an example.
+- A press on a card: `press.ts` holds the springs and how every material feels (`FEEL`), the program `press` in `stage-shaders.ts` draws it over the finished picture of the card, and only while it lasts. The card itself is not made anew, so stored pictures stay as they are. The cuts of the tiles and blocks are repeated there from the engine: change them together.
 - A new design always forms over the old one the way its material does (`recast` in `stage.ts`): another version, another material, a step back. Sliders and colours change the card at once. The next version is prepared ahead (`foresee` in `view.ts`).
 - `outlines.ts` reads the card fonts with opentype.js during the build. The browser inflates the selected faces, opens the Cyrillic subset on a Latin miss and reads contours only for requested glyphs. Preserve the order of points, bounds and rounding after positioning. To record a baseline before an engine change, run `node tests/browser/designs.ts --record` on the original code, then compare on the same browser.
 - `src/page` reads the open page: blocks, colours, portrait.
@@ -30,7 +31,8 @@
 - The live card takes over from its tile, and gives back to it, in the pose and light of the still picture (`opened.ts` `frame`, `stage.carry`); only then it gets its depth. Keep `LIST` in `stage.ts` equal to the pose of the stored pictures, or the change shows.
 - Sharp pictures are fetched a screen ahead of the scroll and where a thrown list will stop (`sharpen` in `hub.ts`). A graphics card that is too slow gets fewer pixels only while things move fast (`lighten`).
 - "Speed test" behind "..." of the demo page scrolls and opens cards by itself and shows the frame times.
-- `src/overlay` and `src/entrypoints` make the extension out of all this.
+- `src/overlay` and `src/entrypoints` make the extension out of all this. `background.ts` sends `expect` while the page is photographed, and `open` takes over the view that was made for it. There is one view at a time, because the engine has one context: release the waiting one (`drop`) before making another.
+- A creation may begin while its card is still being baked (`soonReady` in `view.ts`). Until `cooking` ends `live` is empty and the clock must not pass the moment the card shows, or the card is baked in one piece and the page freezes.
 - `playground` is the prototype page. It uses the same files from `src/card` as the extension.
 
 ## What is easy to break

@@ -11,7 +11,7 @@ export interface Entry {
 
 /** Name and colours fit every material. */
 export const common = (key: string) => key === 'name' || key.startsWith('colors.');
-export const roll = Cards.roll;
+export const { roll, styleFor } = Cards;
 
 /**
  * A stored entry made fit for this version. A card in a material that is no longer offered gets another one and keeps its name and colours.

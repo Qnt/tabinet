@@ -236,7 +236,10 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
   let front: Front | null = null;
   // How far the pack has come to the front and how far everything has stepped back behind an opened card, from 0 to 1.
   const rise = { x: 0, v: 0 },
-    veil = { x: 0, v: 0 };
+    veil = { x: 0, v: 0 },
+    drift = { x: 0, v: 0 };
+  /** How far the sheet was from its place when one pack gave way to another; it goes as `drift` does. */
+  let slip: { sheet: Box; tab: Box; ink: number[] } | null = null;
   /** The folder of a pack on the screen and its tab. `up`: how far it is open. */
   const folderOf = ({ x, y, w }: { x: number; y: number; w: number }, wide = FOLDER.wide * 2, up = 0) => {
     const cw = w * PACKED,
@@ -772,6 +775,7 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     more = divide(dt, now) || more;
     more = come(rise, opened ? 1 : 0, dt) || more;
     more = come(veil, open ? 1 : 0, dt) || more;
+    more = come(drift, 0, dt) || more;
     settled();
     pace = pace < 30 ? 0 : pace * Math.exp(-dt * 12);
     more = bring() || !!pace || more;
@@ -1040,9 +1044,9 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     if (pins.length) next(pins);
     if (hand) for (const c of visible) if (c !== top && !above?.has(c) && hand.has(c)) add(c);
     if (front) {
-      const { from, to } = front,
+      const { from } = front,
         k = up,
-        { x, y, w, h } = between(from.sheet, to.sheet, k),
+        { x, y, w, h } = sheetAt(front, k),
         round = mix(8, 26, k),
         shade = dark ? 0.55 : 0.24,
         on = spots.some(s => s.pack.key === front?.key) ? 1 : clamp(k * 5, 0, 1);
@@ -1152,7 +1156,14 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     h: mix(a.h, b.h, k),
   });
   /** The sheet of an opened pack: the color of its folder, only calmer, since much of it is seen. */
-  const leafInk = (k: number) => (front?.ink ?? sheetInk).map((v, i) => mix(v, sheetInk[i], 0.45 * k));
+  const leafInk = (k: number) =>
+    (front?.ink ?? sheetInk).map((v, i) => mix(v, sheetInk[i], 0.45 * k) + (slip ? slip.ink[i] * drift.x : 0));
+  const slipped = (b: Box, by?: Box): Box =>
+    by ? { x: b.x + by.x * drift.x, y: b.y + by.y * drift.x, w: b.w + by.w * drift.x, h: b.h + by.h * drift.x } : b;
+  /** Where the sheet of a pack and its tab are at this moment. */
+  const sheetAt = ({ from, to }: Front, k: number) => slipped(between(from.sheet, to.sheet, k), slip?.sheet);
+  const tabAt = ({ from, to }: Front, k: number) =>
+    slipped(between(from.tab, { ...to.tab, w: Math.min(tabWide, to.tab.w) }, k), slip?.tab);
   /** The colors of a tab for the style sheet, as in painter.ts. */
   const dye = (ink: readonly number[]) => {
     const css = (c: readonly number[]) => `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`,
@@ -1169,20 +1180,19 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
   function tab(k: number) {
     if (!front) return;
     const S = $('inside'),
-      { from, to } = front,
-      own = Math.min(tabWide, to.tab.w),
-      { x, y, w, h } = between(from.tab, { ...to.tab, w: own }, k),
+      { from } = front,
+      { x, y, w, h } = tabAt(front, k),
       cw = from.sheet.w / FOLDER.wide / 2,
       left = !opened && !spots.some(s => s.pack.key === front?.key); // there is no pack to go back to
     if (S.hidden) S.hidden = false;
     const style = `transform:translate(${(x + 10 * loose(k)).toFixed(1)}px,${y.toFixed(1)}px);width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;opacity:${((left ? k : 1) * (1 - veil.x)).toFixed(2)};--k:${clamp(k * 2 - 1, 0, 1).toFixed(2)};--size:${mix(sizeOf(cw), 17, k).toFixed(1)}px;--pad:${mix(edgeOf(cw), 18, k).toFixed(1)}px;--risen:${Math.min(risen(k), h).toFixed(1)}px;--loose:${loose(k).toFixed(3)};${dye(leafInk(k))}`;
     if (tabStyle === style) return;
     S.style.cssText = tabStyle = style;
-    S.classList.toggle('whole', w > between(from.sheet, to.sheet, k).w - 30);
+    S.classList.toggle('whole', w > sheetAt(front, k).w - 30);
   }
   /** The pack is back in the grid. */
   function settled() {
-    if (!front || opened || rise.x) return;
+    if (!front || opened || rise.x || drift.x) return;
     const b = folders.get(front.key);
     if (b) b.a = 1; // the same one, now drawn
     front = null;
@@ -1532,12 +1542,19 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     const [digits, word] = count(n).split(' '),
       next = el('span', { textContent: digits });
     rest.textContent = ` ${word} selected`;
-    number.replaceChildren(...(roll ? [was] : []), next);
-    if (!roll) return;
+    if (!roll) return number.replaceChildren(next);
+    // The last number may still be on its way in: it leaves from where it is.
+    const { opacity, transform } = getComputedStyle(was as HTMLElement);
+    number.append(next);
     const move = { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' };
     next.animate([{ opacity: 0, transform: `translateY(${way * 60}%)` }, {}], move);
-    (was as HTMLElement).animate([{}, { opacity: 0, transform: `translateY(${way * -60}%)` }], move).onfinish = () =>
-      (was as HTMLElement).remove();
+    (was as HTMLElement).animate(
+      [
+        { opacity, transform },
+        { opacity: 0, transform: `translateY(${way * -60}%)` },
+      ],
+      move,
+    ).onfinish = () => (was as HTMLElement).remove();
   }
   /** No motion: it was asked for with the keyboard, or the person wants less of it. */
   const still = () => byKeys() || calm.matches;
@@ -1878,6 +1895,19 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     return (c && !loose.includes(c) && packs.find(p => p.list.includes(c))?.list) || loose;
   }
   function enter(p: Pack) {
+    // Another pack is open or on its way back: its sheet becomes the sheet of this one, from where it is.
+    const k = rise.x,
+      was =
+        front && front.key !== p.key && k ? { sheet: sheetAt(front, k), tab: tabAt(front, k), ink: leafInk(k) } : null;
+    // Its cards go back into the grid, which has stepped back behind the sheet. Those that are in both packs stay above it.
+    if (front && was)
+      for (const c of front.cards) {
+        if (c === carried || p.list.includes(c)) continue;
+        const near = 1 - 0.05 * k;
+        X[c.at] = W / 2 + (X[c.at] - W / 2) / near;
+        X[c.at + 1] = H / 2 + (X[c.at + 1] - H / 2) / near;
+        X[c.at + 2] /= near;
+      }
     opened = p.key;
     scroll[p.key] = 0;
     hover = null;
@@ -1886,6 +1916,18 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     picked.clear();
     move();
     changed();
+    if (was && front) {
+      slip = null;
+      const less = (a: Box, b: Box): Box => ({ x: a.x - b.x, y: a.y - b.y, w: a.w - b.w, h: a.h - b.h }),
+        ink = leafInk(k);
+      slip = {
+        sheet: less(was.sheet, sheetAt(front, k)),
+        tab: less(was.tab, tabAt(front, k)),
+        ink: was.ink.map((v, i) => v - ink[i]),
+      };
+      drift.x = 1;
+      drift.v = 0;
+    }
     home(p.list[0]);
     say(`${p.name}, ${count(p.list.length)}`);
   }
@@ -2100,7 +2142,7 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
       else changed();
       if (!away || still()) return rename(g);
       setTimeout(() => {
-        if (!open && !drag && !opened && axis === 'all' && !searching()) rename(g);
+        if (waits()) rename(g);
       }, 420);
       return;
     }
@@ -2116,9 +2158,17 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     );
     changed();
     setTimeout(() => {
-      if (!open && !drag && !openPack() && axis === 'all') rename(g);
+      if (waits()) rename(g);
     }, 640);
   }
+  /** The person has not gone on to something else while the cards were still on their way. */
+  const waits = () =>
+    !open &&
+    !drag &&
+    !opened &&
+    axis === 'all' &&
+    !searching() &&
+    [stage, document.body].includes(document.activeElement as HTMLElement);
   function rename(g: Group) {
     const find = () => spots.find(s => s.pack.own === g),
       top = find() && crowns.get(`own ${g.id}`);

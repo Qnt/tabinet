@@ -17,8 +17,8 @@ interface Host {
   close(): void;
   /** The press only puts a list away. */
   covered(): boolean;
-  /** The card was pressed; without a pointer it turns without motion. */
-  press(keyboard: boolean): void;
+  /** The switch was pressed; without a pointer the card turns without motion. */
+  press(e: MouseEvent): void;
 }
 
 const TURN = 420, // milliseconds for the whole way
@@ -37,15 +37,21 @@ export function createBack({ $, note, close, covered, press }: Host) {
     foot = el('div', { id: 'back-foot' }, link, date),
     face = el('div', { id: 'back-card' }, why, foot),
     side = el('div', { id: 'back-side', hidden: true }, face),
-    // The card itself is the button: an invisible one lies exactly over the front.
-    button = el('button', { id: 'turn', type: 'button' }),
+    // Both sides by name under the address, the one that is up is marked. The whole of it is one button.
+    button = el(
+      'button',
+      { id: 'turn', type: 'button' },
+      el('em'),
+      el('span', { textContent: 'Front' }),
+      el('span', { textContent: 'Back' }),
+    ),
     calm = matchMedia('(prefers-reduced-motion: reduce)'),
     mouse = matchMedia('(hover: hover) and (pointer: fine)');
   why.autocomplete = 'off';
   why.setAttribute('aria-label', 'Note');
   why.setAttribute('enterkeyhint', 'done');
   button.setAttribute('aria-keyshortcuts', 'Space');
-  room.append(button, side);
+  room.append(side);
 
   let card: HubCard | null = null,
     view: CardView | null = null,
@@ -53,6 +59,8 @@ export function createBack({ $, note, close, covered, press }: Host) {
     goal = 0,
     large = 1, // letters of this material beside the usual ones
     asked = 0, // the back is being made for this press
+    due = false, // pressed before the card lay still
+    spot = { x: 0, y: 0, w: 0, h: 0 }, // the card at rest
     presses = 0,
     from = 0,
     speed = 0, // radians per millisecond when the turn began
@@ -64,7 +72,10 @@ export function createBack({ $, note, close, covered, press }: Host) {
     placed = '';
 
   function name() {
-    button.setAttribute('aria-label', goal || asked ? 'Turn back' : 'Turn over');
+    const back = !!(goal || asked || due);
+    // The words on it come first, for people who call it by them.
+    button.setAttribute('aria-label', `Front Back, ${back ? 'turn back' : 'turn over'}`);
+    button.classList.toggle('over', back);
   }
   /** The note gets the largest letters that leave room for the address and the date, and scrolls only if none do. */
   function fit() {
@@ -77,7 +88,7 @@ export function createBack({ $, note, close, covered, press }: Host) {
       why.style.fontSize = `${w * k * large}px`;
       if (why.scrollHeight <= free) break;
     }
-    // An empty line is still large enough for a finger; the rest of the card is there to turn it.
+    // An empty line is still large enough for a finger.
     why.style.height = `${Math.min(Math.max(why.scrollHeight, 44), free)}px`;
   }
   /** Exactly over the front. */
@@ -173,6 +184,7 @@ export function createBack({ $, note, close, covered, press }: Host) {
     const was = angle;
     stop();
     goal = speed = asked = 0;
+    due = false;
     lay(0, 0);
     if (was) view?.carry(null);
     view?.steady(false, true);
@@ -212,21 +224,17 @@ export function createBack({ $, note, close, covered, press }: Host) {
     },
     true,
   );
-  let pressed: EventTarget | null = null, // letters can be selected up to beyond the edge of the card
-    wrote = false; // on a phone the first tap beside the note only puts the keyboard away
+  let pressed: EventTarget | null = null; // letters can be selected up to beyond the edge of the card
   side.addEventListener('pointerdown', e => {
     pressed = e.target;
-    wrote = e.pointerType !== 'mouse' && document.activeElement === why;
   });
   side.addEventListener('click', e => {
-    if (e.target !== pressed || covered() || e.target === why || link.contains(e.target as Node)) return;
+    if (e.target !== pressed || covered() || e.target !== side) return;
     // In the middle of a turn the card is narrow, but its whole place still belongs to it.
-    const r = button.getBoundingClientRect(),
-      on = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
-    if (!on && e.target === side) close();
-    else if (!wrote) press(false);
+    const { x, y, w, h } = spot;
+    if (e.clientX < x || e.clientX > x + w || e.clientY < y || e.clientY > y + h) close();
   });
-  // The other side is made when the card lies still with the hand over it, so that the press finds it ready.
+  // The other side is made when the card lies still with the hand over the switch, so that the press finds it ready.
   // For a card that is only passed by, nothing is made.
   let lies = false,
     soon: ReturnType<typeof setTimeout> | undefined;
@@ -238,12 +246,12 @@ export function createBack({ $, note, close, covered, press }: Host) {
       if (!mouse.matches || button.matches(':hover')) ready();
     }, 160);
   }
-  button.addEventListener('pointerenter', () => lies && rest());
+  button.addEventListener('pointerenter', () => lies && void ready());
   for (const e of ['pointerdown', 'focus']) button.addEventListener(e, () => void ready());
   // The focus stays where it was, so that Enter still opens the page.
   button.addEventListener('mousedown', e => e.preventDefault());
   button.addEventListener('click', e => {
-    if (!covered()) press(e.detail === 0);
+    if (!covered()) press(e);
   });
 
   function ready() {
@@ -275,6 +283,12 @@ export function createBack({ $, note, close, covered, press }: Host) {
   }
 
   return {
+    button,
+    /** It will be turned as soon as it lies still. */
+    wait(on: boolean) {
+      due = on;
+      name();
+    },
     open(c: HubCard, v: CardView) {
       front();
       card = c;
@@ -287,6 +301,7 @@ export function createBack({ $, note, close, covered, press }: Host) {
     rest,
     /** `now`: without motion. */
     flip(now = false) {
+      due = false;
       save();
       if (goal) return turn(now);
       if (asked) {
@@ -306,8 +321,8 @@ export function createBack({ $, note, close, covered, press }: Host) {
     /** It shows its back, or is on its way there. */
     up: () => goal > 0 || angle > 0,
     /** Where the card lies at rest. */
-    spot({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
-      Object.assign(button.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+    spot(at: typeof spot) {
+      spot = at;
     },
     clear() {
       front();

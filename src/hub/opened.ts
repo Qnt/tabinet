@@ -67,7 +67,11 @@ export function createOpened(host: Host) {
     ready = false,
     copying = false;
   let kept = 0; // the room the words have now
-  const words = () => (card && host.groups(card).length ? 162 : 127);
+  // Two lines of the title, the address, the switch of the sides and the packs.
+  // In a low and wide window the switch lies beside the card, see hub.css.
+  const words = () =>
+    (card && host.groups(card).length ? 162 : 127) +
+    (innerHeight <= 480 && innerWidth >= 545 ? 0 : innerWidth <= 760 ? 53 : 45);
   const waiting = new Map<HubCard, ReturnType<typeof setTimeout>>();
 
   function start(): CardView {
@@ -100,14 +104,13 @@ export function createOpened(host: Host) {
           document.body.classList.toggle('tuning', m === 'edit');
           if (m === 'edit') {
             // The design is changed on the front, also when the card was just asked to turn.
-            asked = false;
+            asked = null;
             back.front();
           }
           if (free) back.rest();
         },
         covered: () => !$('packs').hidden || pressed || leaving,
         failed: host.closed,
-        // Two lines of the title, the address and the packs.
         words,
         leave: host.closed,
         actions: [
@@ -120,12 +123,13 @@ export function createOpened(host: Host) {
       { bare: true },
     ));
   }
-  // The press that puts the list of packs away does nothing else, and so does the one that ends the writing of a title.
+  // The press that puts the list of packs away does nothing else, and so does the one that ends the writing of a title,
+  // unless it is meant for the switch right under it.
   let pressed = false;
   window.addEventListener(
     'pointerdown',
-    () => {
-      pressed = !$('packs').hidden || !!written;
+    e => {
+      pressed = !$('packs').hidden || (!!written && !back.button.contains(e.target as Node));
     },
     true,
   );
@@ -230,6 +234,7 @@ export function createOpened(host: Host) {
       titled(c),
       // The way to the page is no button among the others: it is the address of the card itself.
       el('p', {}, link(c), el('span', { textContent: dayOf(c.made) })),
+      back.button,
       ...(packs.length
         ? [
             el(
@@ -346,7 +351,7 @@ export function createOpened(host: Host) {
     leaving = false,
     since = 0,
     turned = 0, // the back was up when it was put away
-    asked = false; // to be turned over as soon as it lies still
+    asked: 'still' | 'moving' | null = null; // to be turned over as soon as it lies still, without motion or with it
   const back = createBack({
     $,
     note: host.note,
@@ -354,10 +359,13 @@ export function createOpened(host: Host) {
     covered: () => pressed,
     press: over,
   });
-  function over(keyboard: boolean) {
-    if (free) back.flip(keyboard);
-    // The second half of a double click on the tile is not meant for the card.
-    else if (keyboard && !leaving) asked = !asked;
+  function over({ detail }: { detail: number }) {
+    written?.();
+    if (free) return back.flip(!detail);
+    // The second half of a double click on the tile is not meant for the switch that came up in its place.
+    if (leaving || detail > 1) return;
+    asked = asked ? null : detail ? 'moving' : 'still';
+    back.wait(!!asked);
   }
   const soft = (v: number) => v * v * (3 - 2 * v),
     calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -371,7 +379,7 @@ export function createOpened(host: Host) {
     written?.();
     back.clear();
     seen = deep = turned = 0;
-    asked = false;
+    asked = null;
     free = ready = false;
     card = null;
     neighbor = undefined;
@@ -390,7 +398,8 @@ export function createOpened(host: Host) {
     },
     /** The person is about to open this card. */
     expect(c: HubCard) {
-      if (!view || (card && !leaving)) return;
+      // On its way back it is still here and can turn around.
+      if (!view || (card && (!leaving || card === c))) return;
       renderer().slices(true);
       view.expect({ card: c.card, pins: [...(c.pins ?? [])], v: c.v }, c.portrait);
     },
@@ -400,6 +409,17 @@ export function createOpened(host: Host) {
     busy: () => !!card,
     finish,
     open(c: HubCard, next?: HubCard) {
+      // Asked for again on its way back: it turns around where it is.
+      if (leaving && ready && card === c && entry?.card === c.card) {
+        leaving = false;
+        turn++;
+        neighbor = next;
+        $('room').classList.remove('leaving');
+        $('about').hidden = false;
+        about();
+        host.wake();
+        return;
+      }
       if (card) {
         leaving = false;
         wipe();
@@ -425,6 +445,7 @@ export function createOpened(host: Host) {
     /** The card goes back to the list; `frame` ends it. Gives the place it starts from if that is not where the tile is. */
     close() {
       written?.();
+      asked = null;
       // From the back it leaves as the second half of a turn.
       turned = Math.min(1.2, back.front());
       if (calm.matches) turned = 0;
@@ -471,16 +492,18 @@ export function createOpened(host: Host) {
           renderer().slices(false);
           $('room').classList.add('live');
         }
+        turned = Math.max(0, turned - 3 * by(DEEP));
         if (seen < 1) seen = Math.min(1, seen + by(SEEN));
         else if (deep < 1) deep = Math.min(1, deep + by(DEEP));
-        else if (far < 0.3) {
+        else if (far < 0.3 && !turned) {
           free = true;
           $('stage').style.opacity = '';
           view?.carry(null);
           // Its back may be asked for now: the shader is compiled beside everything else, the back itself is made while the hand rests on the card.
           renderer().warm(card.card.style, BACKS[card.card.style]);
           back.rest();
-          if (asked) back.flip(true);
+          if (asked) back.flip(asked === 'still');
+          asked = null;
           // Wait for the transition, even when the first card took a long time to bake.
           const next = neighbor,
             me = turn;
@@ -512,9 +535,9 @@ export function createOpened(host: Host) {
     visit() {
       if (view?.mode !== 'edit' && $('packs').hidden) $('visit')?.click();
     },
-    /** The same as a press on the card, from the keyboard. */
+    /** The same as a press on the switch, from the keyboard. */
     turn() {
-      if (view?.mode !== 'edit' && $('packs').hidden) over(true);
+      if (view?.mode !== 'edit' && $('packs').hidden) over({ detail: 0 });
     },
     /** The arrow keys are free to go to the next card: no menu, list or field needs them. */
     still: () => view?.mode !== 'edit' && $('packs').hidden && !written,

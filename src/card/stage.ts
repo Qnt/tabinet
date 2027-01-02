@@ -6,6 +6,7 @@ import { clamp } from '../engine/core';
 import { type CardObject, glow } from '../engine/objects';
 import type { Tile, Vec2, Vec3 } from '../engine/types';
 import { MAX, split } from './pieces';
+import { createPress, feel, TAPS } from './press';
 import { readback } from './readback';
 import { CORNER, GLSL, PROGRAMS, RECAST, TIMES, WAYS } from './stage-shaders';
 
@@ -98,7 +99,7 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
     gl.compileShader(s);
     return s;
   };
-  // All four are started at once, so the driver can compile them side by side; errors are read on first use.
+  // All of them are started at once, so the driver can compile them side by side; errors are read on first use.
   const P = Object.fromEntries(
     Object.entries(PROGRAMS).map(([n, [v, f]]) => {
       const p = gl.createProgram();
@@ -176,6 +177,10 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
     uClean: 1,
     uBare: 2,
     uFace: 0,
+    uSkin: 0,
+    uLast: 1,
+    uTile: [0, 9, 0.2],
+    'uTap[0]': new Float32Array(TAPS * 4),
   };
   const send = (at: Uniforms) => {
     for (const n in at) {
@@ -281,7 +286,8 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
     clock = 0, // `ms` of the last frame
     still = 0,
     paint: Paint = () => {};
-  const want = { on: false, x: 0, y: 0 };
+  const want = { on: false, x: 0, y: 0 },
+    press = createPress();
   function place() {
     // where every block of the page stands now and where it belongs on the card
     if (!page) return;
@@ -416,12 +422,19 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
     if (pics) for (const t of pics) gl.deleteTexture(t);
     pics = null;
   }
-  function site(photo: HTMLCanvasElement, blocks: Tile[], desk: Vec3) {
+  /** `whole`: no card will be made of this page, so it is not taken apart. */
+  function site(photo: HTMLCanvasElement, blocks: Tile[], desk: Vec3, whole: boolean) {
     drop();
-    const s = split(photo, blocks);
-    page = { tiles: s.tiles, c0: page?.c0 || [0, 0] };
-    pics = [upload(photo), upload(s.noText), upload(s.bare, 0.5)];
-    s.noText.width = s.bare.width = 0;
+    const c0: Vec2 = page?.c0 || [0, 0];
+    if (whole) {
+      page = { tiles: [], c0 };
+      pics = [upload(photo)];
+    } else {
+      const s = split(photo, blocks);
+      page = { tiles: s.tiles, c0 };
+      pics = [upload(photo), upload(s.noText), upload(s.bare, 0.5)];
+      s.noText.width = s.bare.width = 0;
+    }
     V.uDesk = desk;
     still = 0;
   }
@@ -443,6 +456,7 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
         : o.card.style === 'tile'
           ? [o.card.count, Math.round(o.card.count * 1.2) / 1.2]
           : [0, 0];
+    if (o.style === 'tile') V.uTile = [o.V[0], o.V[1], o.V[5]];
     V.uRows = o.style === 'engraving' ? 64 : 0;
     V.uWay = WAYS[o.style] || 0;
     V.uWide = o.width || 1;
@@ -542,14 +556,15 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   function layCard(s: Slot) {
-    send(use('card'));
+    // Only a card that is all there answers a press.
+    send(use(press.seen && recast < 0 && V.uTake >= 1 && V.uDev >= 1 ? 'press' : 'card'));
     bind(0, (s.rough ? s.low : s.face).t);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   function layPage() {
     if (!pics || !page) return;
-    bind(1, pics[1]);
-    bind(2, pics[2]);
+    bind(1, pics[1] ?? pics[0]);
+    bind(2, pics[2] ?? pics[0]);
     bind(0, pics[0]);
     send(use('ground'));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -586,14 +601,22 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
         : unit((ms - from) / long),
       st = unit((ms - TIMES.settle[0]) / TIMES.settle[1]);
     const near = 1 - Math.exp(-dt * 9),
-      { lay } = main;
+      { lay } = main,
+      touch = feel(main.obj?.style ?? 'engraving', calm),
+      pressing = press.step(dt, touch),
+      body = press.body(touch);
+    if (press.seen) {
+      V.uSkin = touch.skin;
+      V.uLast = touch.last;
+      V['uTap[0]'] = press.sent();
+    }
     let moving = glide(lay, near);
     const grown = lerp(0.95, 1, calm ? 1 : veil),
       k = (lay.k / lay.tk) * grown,
       forth = !calm && !carried && ms >= clock, // on the way back to the page there are no blows
       jolt = forth ? beat(ms) : 0,
-      S = carried ? share(carried) : lerp(1, k, go) * (1 + jolt),
-      own = carried ? 1 - carried.flat : 1; // how much of its own depth and turn it has
+      own = carried ? 1 - carried.flat : 1, // how much of its own depth and turn it has
+      S = (carried ? share(carried) : lerp(1, k, go) * (1 + jolt)) * (1 - body.size * own);
     // Tilt: a short sway when the card lands, then the pointer, or a slow drift that dies away without one
     clock = ms;
     const am = st > 0 && st < 1 && !calm ? (1 - st) ** 2 : 0,
@@ -621,7 +644,7 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
     const recede = Math.sin(Math.PI * go) * (1 - go * 0.3),
       hop = Math.abs(Math.sin(half)) * (over ? 0.2 : 0.5),
       leant = LEAN * loose * (carried ? 1 : go), // the page itself always lies straight, however the card was tilted
-      ry = (tx * leant + half + swing) * own + (carried?.turn ?? 0),
+      ry = (tx * leant + body.x + half + swing) * own + (carried?.turn ?? 0),
       rz = carried ? (carried.roll ?? 0) : forth && go < 1 ? -0.075 * Math.sin(Math.PI * go) ** 2 : 0,
       at: Vec3 = carried ? spot(carried) : [lay.x * W * go, lay.y * H * go, -recede * 2.1 + hop - D];
     V.uDev = over
@@ -630,14 +653,14 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
     const taken = take >= 1 ? 1 : V.uWay === 5 ? +(round >= 0.5) : over ? take : 1 - (1 - take) ** 1.7;
     V.uMs = ms;
     const CU = main.cu * S,
-      up = 0.28 + recede * 1.5 + hop + Math.max(0, ms > TIMES.gather ? jolt : 0) * 6,
+      up = Math.max(0.1, 0.28 - body.size * 5) + recede * 1.5 + hop + Math.max(0, ms > TIMES.gather ? jolt : 0) * 6,
       hw = lerp(W, CU * (over ? lerp(under.wide, V.uWide, taken) : V.uWide), go) / 2,
       hh = lerp(H, CU * 1.2, go) / 2;
     V.uSh = [at[0] + up * 0.1, at[1] - up * 0.55, Math.max(0.05, hw * Math.abs(Math.cos(ry))) - 0.1, hh - 0.1];
     V.uSo = [0.25 + up * 0.9, 0.62 * ss(0, 0.25, go), at[0], rz]; // the shadow turns with the card
     const wave = (ms - TIMES.hit) / TIMES.wave;
     V.uHit = forth && !bare && wave > 0 && wave < 1 ? [1 - (1 - wave) ** 2.2, (1 - wave) ** 1.6] : [0, 0];
-    const rx = (-recede * 0.3 - ty * leant) * own;
+    const rx = (-recede * 0.3 - ty * leant - body.y) * own;
     if (take > 0) {
       pose(rx, ry, S, at, rz);
       const from = eye(main.cu, S);
@@ -709,6 +732,7 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
       ms < TIMES.settle[0] + TIMES.settle[1] ||
       recast >= 0 ||
       swing !== 0 ||
+      pressing ||
       main.dirty ||
       moving > 4e-5 ||
       (!want.on && !calm && still < DRIFT);
@@ -786,6 +810,26 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
   return {
     gl,
     frame,
+    /** The browser has compiled the programs of the stage, so their first use does not hold up the page. */
+    compiled: () =>
+      gl.isContextLost() ||
+      !gl.getExtension('KHR_parallel_shader_compile') ||
+      Object.values(P).every(o => o.at || gl.getProgramParameter(o.p, 0x91b1)),
+    /** Draws the first moment of the creation, which looks like the page itself, with everything that is used for the first time later on. */
+    async rehearse() {
+      frame(1, 0, 0, false);
+      gl.bindVertexArray(empty);
+      gl.enable(gl.BLEND);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, 0, 1, 1);
+      send(use('card'));
+      bind(0, pics?.[0] ?? null);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.bindVertexArray(null);
+      frame(1, 0, 0, false);
+      await settled();
+    },
     size,
     site,
     snapshot,
@@ -813,6 +857,7 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
         swing += turned;
         turned = 0;
       } else [main.face, ghost] = [ghost, main.face];
+      press.blind();
       under.wide = V.uWide;
       sheet(main.face, ghost.w, ghost.h);
       wear(o);
@@ -837,6 +882,7 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
     empty() {
       if (recast >= 0) settle();
       swing = 0;
+      press.clear();
       main.obj = null;
       main.tilt = [0, 0];
       main.dirty = true;
@@ -855,15 +901,42 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
     wake() {
       still = 0;
     },
-    /** Where the pointer is, from -1 to 1; nothing when it has left. */
+    /** Where the pointer is, from -1 to 1; nothing when it has left. False: it was there already. */
     point(at?: Vec2) {
+      if (at && want.on && want.x === clamp(at[0], -1, 1) && want.y === clamp(at[1], -1, 1)) return false;
       want.on = !!at;
       still = 0;
       if (at) {
         want.x = clamp(at[0], -1, 1);
         want.y = clamp(at[1], -1, 1);
       }
+      return true;
     },
+    /** A finger on the card, in pixels from the corner of the canvas. False: the card is not there, or is on its way. */
+    press(px: number, py: number) {
+      if (!main.obj || (carried && carried.flat > 0)) return false;
+      // Where the ray through that pixel meets the card as it stands now.
+      const t = V.uTurn,
+        [sx, sy, sz] = V.uShift,
+        X = (px / vw - 0.5) * W,
+        Y = (0.5 - py / vh) * H,
+        // The ray is (X, Y, -D) times something, so both of these are zero on it.
+        row = (i: number) => [t[i] * D + t[i + 2] * X, t[i + 1] * D + t[i + 2] * Y],
+        [a, c] = row(0),
+        [b, d] = row(3),
+        [e, f] = [-(sx * D + sz * X), -(sy * D + sz * Y)],
+        det = a * d - b * c;
+      if (Math.abs(det) < 1e-6) return false;
+      const x = (e * d - b * f) / det / main.cu,
+        y = (a * f - e * c) / det / main.cu;
+      if (Math.abs(x) > 0.5 * V.uWide || Math.abs(y) > 0.6) return false;
+      press.down(x, y, recast < 0);
+      still = 0;
+      return true;
+    },
+    release: press.up,
+    /** The other side comes up: what was pressed is out of sight. */
+    unpress: press.clear,
     /** On: the card lies straight to be written on, and the pointer moves only the light. */
     steady(on: boolean, now = false) {
       steady = on;

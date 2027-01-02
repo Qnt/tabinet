@@ -276,6 +276,7 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     const o = back ? rear : live;
     if (back && !o) return false;
     up = back;
+    stage.unpress();
     stage.settle();
     if (o) stage.change(o);
     run();
@@ -324,7 +325,9 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     const [w, h] = roomy(),
       cut = cutPhoto(photo, blocks, w / h);
     stage.size(w, h, devicePixelRatio);
-    stage.site(cut.photo, cut.blocks, deskColour(cut.photo).map(v => v * 0.92) as Vec3);
+    // A stored card only fades in over the page. `known` is settled when a card is opened.
+    const whole = opening || mode !== 'page' ? known : !!env.get();
+    stage.site(cut.photo, cut.blocks, deskColour(cut.photo).map(v => v * 0.92) as Vec3, whole);
     layout(true);
   }
   function load(photo: ImageBitmap | HTMLImageElement | HTMLCanvasElement, blocks: Tile[]) {
@@ -398,6 +401,7 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
   async function open() {
     if (!ready || mode !== 'page' || opening) return;
     known = !!env.get();
+    const ahead = !known && !cooking && !calm.matches;
     if (!known) {
       just = fresh = true;
       $('keep-it').textContent = 'Okay, save it';
@@ -409,7 +413,7 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     // The page stays as it is for the moment the browser needs to prepare the card.
     opening = true;
     const s = env.portrait();
-    await cooking;
+    await (ahead ? soonReady() : cooking);
     opening = false;
     if (dead || !ready || mode !== 'page' || env.portrait() !== s) return;
     last = 0;
@@ -427,6 +431,29 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     }
     run();
   }
+  /** When the card itself begins to show. */
+  const appears = (o: CardObject) => (o.style === 'insert' ? TIMES.turn : TIMES.take)[0];
+  /** Until then only the page moves, so the card may be finished meanwhile. Resolves at once on a fast graphics card. A slow one would stop halfway, so it finishes the card first. */
+  async function soonReady() {
+    const o = pot,
+      done = cooking,
+      idle = () => dead || cooking !== done,
+      until = async (ok: () => boolean) => {
+        while (!idle() && !ok()) await new Promise(r => setTimeout(r, 4));
+      };
+    if (!o || !done) return done;
+    stage.change(o); // its shape, the picture comes later
+    await Promise.all([Objects.warm(o.style), until(stage.compiled)]);
+    if (idle()) return done;
+    const from = performance.now();
+    await stage.rehearse();
+    // The whole window drawn twice tells how fast the graphics card is.
+    if (idle() || performance.now() - from > QUICK) return done;
+    Objects.slices(true);
+    done.finally(() => Objects.slices(false)).catch(() => {});
+  }
+  /** Milliseconds for that on a fast one. */
+  const QUICK = 24;
   /** Milliseconds after which nothing of the creation is left to see. */
   const REST = TIMES.settle[0] + TIMES.settle[1];
   let shown = 1; // how much of the card that was already there has appeared
@@ -629,7 +656,7 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
       const top = Math.max(12, h / 2 - P.offsetHeight / 2);
       P.style.top = top + 'px';
       P.style.transformOrigin = `${-GAP}px ${spot.y + ch - 18 - top}px`;
-    } else P.style.transformOrigin = '';
+    } // closing, it keeps the corner it grew out of
     // Not wider than the card, or it would lie under the menu beside it.
     $('ask').style.width = `${Math.min(w - 24, Math.max(270, Math.min(400, cw)))}px`;
     $('kept').style.left = `${w / 2}px`;
@@ -716,11 +743,11 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
   });
 
   // ---------- design ----------
-  function change(card: Card, how: How = '', portrait = env.portrait()) {
+  function change(card: Card, how: How = '', portrait = env.portrait(), pins = mine().pins) {
     past.push(draft());
     if (past.length > 60) past.shift();
-    if (portrait === env.portrait()) mine().card = card;
-    else env.set({ ...mine(), card }, portrait);
+    if (portrait === env.portrait()) Object.assign(mine(), { card, pins });
+    else env.set({ ...mine(), card, pins }, portrait);
     save();
     put(how);
     tools();
@@ -775,29 +802,29 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     prepare();
   }
   // Name and colours fit every material. A detail of one material can only be kept together with that material.
-  function pin(key: string, on: boolean) {
+  function pinned(key: string, on: boolean, style = mine().card.style) {
     let a = mine().pins.filter(k => k !== key);
     if (on) {
       a.push(key);
       if (key !== 'style' && !common(key) && !a.includes('style')) a.push('style');
       if (key === 'style') {
-        const own = Cards.controls(mine().card.style).map(c => c.key);
+        const own = Cards.controls(style).map(c => c.key);
         a = a.filter(k => k === 'style' || common(k) || own.includes(k));
       }
     } else if (key === 'style') a = a.filter(common);
-    mine().pins = a;
-    save();
-    ways();
+    return a;
   }
   let group = 0; // a drag of a slider is one step back, not fifty
   function edit(key: string, value: Value, joined = false) {
+    const card = Cards.set(mine().card, key, value),
+      pins = pinned(key, true);
     if (joined && Date.now() - group < 900 && past.length) {
-      mine().card = Cards.set(mine().card, key, value);
+      Object.assign(mine(), { card, pins });
       save();
       put();
-    } else change(Cards.set(mine().card, key, value));
+    } else change(card, '', undefined, pins);
     if (joined) group = Date.now();
-    pin(key, true);
+    ways();
   }
   const auto = () => roll(env.portrait(), 0),
     // Not compared with `auto()`: a card made by an older version is still untouched. Every change by hand leaves a pin.
@@ -849,8 +876,8 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
         b.setAttribute('aria-label', name);
         b.onclick = e => {
           if (mine().card.style === id) return;
-          change(material(id), 'form');
-          pin('style', true);
+          change(material(id), 'form', undefined, pinned('style', true, id));
+          ways();
           panel(e);
         };
         b.onpointerenter = e => {
@@ -921,28 +948,39 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
   function sheet(P: HTMLElement) {
     let from: number | null = null,
       by = 0,
+      base = 0, // how low the sheet was when the finger came
       held = false,
+      moved = false,
       trail: [time: number, y: number][] = [];
     const top = $('top');
+    const hold = () => {
+      held = true;
+      P.style.transition = 'none';
+      P.style.transform = `translateY(${by}px)`;
+    };
     top.addEventListener('pointerdown', e => {
       if (!narrow() || from !== null || !e.isPrimary || (e.target as Element).closest('button')) return;
       from = e.clientY;
-      by = 0;
-      held = false;
+      held = moved = false;
       trail = [[e.timeStamp, e.clientY]];
+      // Still on its way: it stops under the finger.
+      by = base = calm.matches ? 0 : new DOMMatrix(getComputedStyle(P).transform).f;
+      if (Math.abs(by) > 0.5) hold();
+      // Above its place it has already been held back: the pull that brought it there.
+      if (base < 0) base = (60 * base) / (30 + base);
     });
     top.addEventListener('pointermove', e => {
       if (from === null || !e.isPrimary) return;
-      const d = e.clientY - from;
-      if (!held) {
-        if (Math.abs(d) < 8) return;
-        held = true;
+      if (!moved) {
+        if (Math.abs(e.clientY - from) < 8) return;
+        moved = true;
         from = e.clientY;
-        top.setPointerCapture(e.pointerId);
         $<HTMLInputElement>('c-name').blur();
-        P.style.transition = 'none';
+        top.setPointerCapture(e.pointerId); // not before, or a tap would not reach the name
+        if (!held) hold();
         return;
       }
+      const d = base + e.clientY - from;
       by = d > 0 ? d : ((-60 * -d) / (60 - d)) * 0.5;
       P.style.transform = `translateY(${by}px)`;
       trail.push([e.timeStamp, e.clientY]);
@@ -958,10 +996,12 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
       P.offsetHeight;
       P.style.transition = '';
       P.style.transform = '';
-      if (v > 0.35 || (by > P.offsetHeight / 3 && v > -0.1)) show('card');
+      // Caught and let go without a pull, it goes on opening.
+      if (moved && (v > 0.35 || (by > P.offsetHeight / 3 && v > -0.1))) show('card');
     };
     top.addEventListener('pointerup', drop);
     top.addEventListener('pointercancel', drop);
+    top.addEventListener('pointerleave', e => moved || drop(e)); // nothing holds the pointer here yet
   }
 
   const undo = (e?: MouseEvent) => {
@@ -1001,9 +1041,7 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
   $('first').onpointerenter = () => foresee(whole(auto()));
   $('close').onclick = e => shut(e.detail === 0);
   $('first').onclick = e => {
-    change(auto(), 'form');
-    mine().pins = [];
-    save();
+    change(auto(), 'form', undefined, []);
     panel(e);
   };
   for (const { id, label, icon, run } of env.actions ?? []) {
@@ -1071,8 +1109,7 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     if (!spot) return;
     // While the hand is on a control the card lies straight: it is being looked at, not played with.
     if (['panel', 'tools', 'ask', 'kept'].some(id => $(id).contains(e.target as Node))) {
-      stage.point([0, 0]);
-      if (mode !== 'page') run();
+      if (stage.point([0, 0]) && mode !== 'page') run();
       return;
     }
     const r = room.getBoundingClientRect(),
@@ -1090,6 +1127,19 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
   room.addEventListener('pointerup', e => {
     if (e.pointerType !== 'mouse') alone();
   });
+  // The card answers a press the way its material would.
+  room.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button || up || back || away >= 0 || (mode !== 'card' && mode !== 'edit')) return;
+    if (e.target !== $('stage') || env.covered?.()) return;
+    const r = room.getBoundingClientRect();
+    if (stage.press(e.clientX - r.left, e.clientY - r.top)) run();
+  });
+  const release = () => {
+    stage.release();
+    if (mode !== 'page') run();
+  };
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, release, true);
+  addEventListener('blur', release);
   $('stage').addEventListener('webglcontextlost', e => {
     e.preventDefault();
     ready = false;
@@ -1176,7 +1226,9 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
         shown = Math.min(1, shown + dt / 0.24);
         stage.veil(1 - (1 - shown) ** 3);
       }
-      ms += dt * 1000;
+      // A card that is late after all is waited for just before it would show.
+      const hold = mode === 'form' && cooking && pot ? appears(pot) : 0;
+      ms = hold && ms <= hold ? Math.min(ms + dt * 1000, hold) : ms + dt * 1000;
       if (mode === 'form' && ms >= TIMES.end) {
         show('card');
         prepare();
@@ -1277,6 +1329,8 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
       pictures?.then(p => p.close());
       removeEventListener('keydown', key, true);
       for (const t of HEARD) removeEventListener(t, hush, true);
+      for (const t of ['pointerup', 'pointercancel']) removeEventListener(t, release, true);
+      removeEventListener('blur', release);
       meter.stop();
       if (live) old.push(live);
       blind();

@@ -79,7 +79,7 @@ A collection holds up to 450 cards. %NAME% needs WebGL 2, which Chrome turns on 
 ```
 No account is needed.
 1. Open any https page, for example https://en.wikipedia.org/wiki/Origami, press the icon and choose "Make a card". Press "Okay, save it".
-2. Press the icon and choose "Open collection" to see the card. Press the card to open it, and press it again to turn it over.
+2. Press the icon and choose "Open collection" to see the card. Press the card to open it, and press "Back" under it to turn it over.
 3. Optional permissions: in the collection open "..." and choose "Import bookmarks". The access to sites is asked for only after that, when cards are matched to their sites.
 4. Cloud sync is in the same menu and is off by default.
 ```
