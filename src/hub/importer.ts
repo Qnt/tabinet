@@ -167,9 +167,5 @@ export function createImporter(
   const enter = el('button', { type: 'button', id: 'fromchrome', textContent: 'Import bookmarks' });
   enter.onclick = () => begin($('more'));
   $('files').prepend(enter);
-  const more = $('more'),
-    name = 'Import, save or load cards';
-  more.title = name;
-  more.setAttribute('aria-label', name);
   $('beginimport').onclick = () => begin($('beginimport'));
 }
