@@ -629,7 +629,7 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
       const top = Math.max(12, h / 2 - P.offsetHeight / 2);
       P.style.top = top + 'px';
       P.style.transformOrigin = `${-GAP}px ${spot.y + ch - 18 - top}px`;
-    } else P.style.transformOrigin = '';
+    } // closing, it keeps the corner it grew out of
     // Not wider than the card, or it would lie under the menu beside it.
     $('ask').style.width = `${Math.min(w - 24, Math.max(270, Math.min(400, cw)))}px`;
     $('kept').style.left = `${w / 2}px`;
@@ -921,28 +921,39 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
   function sheet(P: HTMLElement) {
     let from: number | null = null,
       by = 0,
+      base = 0, // how low the sheet was when the finger came
       held = false,
+      moved = false,
       trail: [time: number, y: number][] = [];
     const top = $('top');
+    const hold = () => {
+      held = true;
+      P.style.transition = 'none';
+      P.style.transform = `translateY(${by}px)`;
+    };
     top.addEventListener('pointerdown', e => {
       if (!narrow() || from !== null || !e.isPrimary || (e.target as Element).closest('button')) return;
       from = e.clientY;
-      by = 0;
-      held = false;
+      held = moved = false;
       trail = [[e.timeStamp, e.clientY]];
+      // Still on its way: it stops under the finger.
+      by = base = calm.matches ? 0 : new DOMMatrix(getComputedStyle(P).transform).f;
+      if (Math.abs(by) > 0.5) hold();
+      // Above its place it has already been held back: the pull that brought it there.
+      if (base < 0) base = (60 * base) / (30 + base);
     });
     top.addEventListener('pointermove', e => {
       if (from === null || !e.isPrimary) return;
-      const d = e.clientY - from;
-      if (!held) {
-        if (Math.abs(d) < 8) return;
-        held = true;
+      if (!moved) {
+        if (Math.abs(e.clientY - from) < 8) return;
+        moved = true;
         from = e.clientY;
-        top.setPointerCapture(e.pointerId);
         $<HTMLInputElement>('c-name').blur();
-        P.style.transition = 'none';
+        top.setPointerCapture(e.pointerId); // not before, or a tap would not reach the name
+        if (!held) hold();
         return;
       }
+      const d = base + e.clientY - from;
       by = d > 0 ? d : ((-60 * -d) / (60 - d)) * 0.5;
       P.style.transform = `translateY(${by}px)`;
       trail.push([e.timeStamp, e.clientY]);
@@ -958,10 +969,12 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
       P.offsetHeight;
       P.style.transition = '';
       P.style.transform = '';
-      if (v > 0.35 || (by > P.offsetHeight / 3 && v > -0.1)) show('card');
+      // Caught and let go without a pull, it goes on opening.
+      if (moved && (v > 0.35 || (by > P.offsetHeight / 3 && v > -0.1))) show('card');
     };
     top.addEventListener('pointerup', drop);
     top.addEventListener('pointercancel', drop);
+    top.addEventListener('pointerleave', e => moved || drop(e)); // nothing holds the pointer here yet
   }
 
   const undo = (e?: MouseEvent) => {

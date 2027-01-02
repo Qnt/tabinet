@@ -390,7 +390,8 @@ export function createOpened(host: Host) {
     },
     /** The person is about to open this card. */
     expect(c: HubCard) {
-      if (!view || (card && !leaving)) return;
+      // On its way back it is still here and can turn around.
+      if (!view || (card && (!leaving || card === c))) return;
       renderer().slices(true);
       view.expect({ card: c.card, pins: [...(c.pins ?? [])], v: c.v }, c.portrait);
     },
@@ -400,6 +401,17 @@ export function createOpened(host: Host) {
     busy: () => !!card,
     finish,
     open(c: HubCard, next?: HubCard) {
+      // Asked for again on its way back: it turns around where it is.
+      if (leaving && ready && card === c && entry?.card === c.card) {
+        leaving = false;
+        turn++;
+        neighbor = next;
+        $('room').classList.remove('leaving');
+        $('about').hidden = false;
+        about();
+        host.wake();
+        return;
+      }
       if (card) {
         leaving = false;
         wipe();
@@ -425,6 +437,7 @@ export function createOpened(host: Host) {
     /** The card goes back to the list; `frame` ends it. Gives the place it starts from if that is not where the tile is. */
     close() {
       written?.();
+      asked = false;
       // From the back it leaves as the second half of a turn.
       turned = Math.min(1.2, back.front());
       if (calm.matches) turned = 0;
@@ -471,9 +484,10 @@ export function createOpened(host: Host) {
           renderer().slices(false);
           $('room').classList.add('live');
         }
+        turned = Math.max(0, turned - 3 * by(DEEP));
         if (seen < 1) seen = Math.min(1, seen + by(SEEN));
         else if (deep < 1) deep = Math.min(1, deep + by(DEEP));
-        else if (far < 0.3) {
+        else if (far < 0.3 && !turned) {
           free = true;
           $('stage').style.opacity = '';
           view?.carry(null);
@@ -481,6 +495,7 @@ export function createOpened(host: Host) {
           renderer().warm(card.card.style, BACKS[card.card.style]);
           back.rest();
           if (asked) back.flip(true);
+          asked = false;
           // Wait for the transition, even when the first card took a long time to bake.
           const next = neighbor,
             me = turn;
