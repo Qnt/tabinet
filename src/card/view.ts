@@ -401,6 +401,7 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
   async function open() {
     if (!ready || mode !== 'page' || opening) return;
     known = !!env.get();
+    const ahead = !known && !cooking && !calm.matches;
     if (!known) {
       just = fresh = true;
       $('keep-it').textContent = 'Okay, save it';
@@ -412,7 +413,7 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     // The page stays as it is for the moment the browser needs to prepare the card.
     opening = true;
     const s = env.portrait();
-    await cooking;
+    await (ahead ? soonReady() : cooking);
     opening = false;
     if (dead || !ready || mode !== 'page' || env.portrait() !== s) return;
     last = 0;
@@ -430,6 +431,29 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     }
     run();
   }
+  /** When the card itself begins to show. */
+  const appears = (o: CardObject) => (o.style === 'insert' ? TIMES.turn : TIMES.take)[0];
+  /** Until then only the page moves, so the card may be finished meanwhile. Resolves at once on a fast graphics card. A slow one would stop halfway, so it finishes the card first. */
+  async function soonReady() {
+    const o = pot,
+      done = cooking,
+      idle = () => dead || cooking !== done,
+      until = async (ok: () => boolean) => {
+        while (!idle() && !ok()) await new Promise(r => setTimeout(r, 4));
+      };
+    if (!o || !done) return done;
+    stage.change(o); // its shape, the picture comes later
+    await Promise.all([Objects.warm(o.style), until(stage.compiled)]);
+    if (idle()) return done;
+    const from = performance.now();
+    await stage.rehearse();
+    // The whole window drawn twice tells how fast the graphics card is.
+    if (idle() || performance.now() - from > QUICK) return done;
+    Objects.slices(true);
+    done.finally(() => Objects.slices(false)).catch(() => {});
+  }
+  /** Milliseconds for that on a fast one. */
+  const QUICK = 24;
   /** Milliseconds after which nothing of the creation is left to see. */
   const REST = TIMES.settle[0] + TIMES.settle[1];
   let shown = 1; // how much of the card that was already there has appeared
@@ -1202,7 +1226,9 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
         shown = Math.min(1, shown + dt / 0.24);
         stage.veil(1 - (1 - shown) ** 3);
       }
-      ms += dt * 1000;
+      // A card that is late after all is waited for just before it would show.
+      const hold = mode === 'form' && cooking && pot ? appears(pot) : 0;
+      ms = hold && ms <= hold ? Math.min(ms + dt * 1000, hold) : ms + dt * 1000;
       if (mode === 'form' && ms >= TIMES.end) {
         show('card');
         prepare();

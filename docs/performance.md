@@ -68,6 +68,15 @@ Measured in headless Chromium on an Apple M3 (ANGLE Metal), 1440 × 900 at 2x, o
 - A change of the design is stored once, not twice. Moving the pointer over the menu no longer redraws a card that already lies straight: 30 moves took 61 draws before and none after.
 - All 28 reference PNGs matched. Cards baked in strips matched the earlier version too, except 71 values of the graffiti card on Metal, which differ by one level from a bake in one piece in both versions.
 
+## Starting before the card is finished (2027-01-02)
+
+- While Chrome takes the picture of the page, `expect` in `overlay.ts` creates the graphics context and compiles the material. The address gives the material of an automatic card (`styleFor`), a stored card brings its own. Nothing is put on the page before `open`; without one everything is released after 5 s.
+- The card itself shows only 540 ms into the creation (480 ms for the insert), so on a fast graphics card the motion starts at once and the bake runs under it in small slices (`soonReady` in `view.ts`). If the card is late all the same, the clock waits just before that moment.
+- Whether the graphics card is fast is told by `rehearse` in `stage.ts`: the first moment of the creation, drawn twice, within 24 ms. It also uses the later programs once, so their first use does not hold up the motion. On a slower one the card is finished first, as before: overlapping there froze the creation halfway for over a second with SwiftShader.
+- Measured with the built scripts in an ordinary page, not in the extension: headless Chromium on an Apple M3, 1440 × 900 at 2x, the photo imitated by a pause of 120 ms. From the end of that pause to the first motion, medians for the fourteen materials: 184 to 291 ms before (three runs) and 77 to 105 ms after (five runs). The remaining time is mostly decoding the photo and taking the page apart. One of the 70 runs after had a pause of 65 ms, in neon.
+- With SwiftShader the start did not change much (pearl 1,335 and 1,430 ms, insert 1,338 and 1,331 ms, neon 2,050 and 2,052 ms), but pauses of 170 to 200 ms at the beginning of pearl and neon fell to between 0 and 77 ms.
+- Whether compiling delays `captureVisibleTab` in a real browser was not measured.
+
 ## Next
 
 - Run "Speed test" behind "..." on the hub's demo page (`bun run hub`) on a real Mac and a phone. It takes about 20 s and shows frame rate, late frames and time to 3D.

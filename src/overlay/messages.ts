@@ -1,5 +1,5 @@
 import type { Entry } from '../card/entry';
-import type { Portrait, Tile } from '../engine/types';
+import type { Portrait, Style, Tile } from '../engine/types';
 import type { SavedCard } from '../store/cards';
 
 /** What the reader brings from the page. */
@@ -23,6 +23,13 @@ export interface OpenData {
   saved: SavedCard | null;
   /** What the person wrote about the page while its card had only a made-up look. */
   note?: string;
+}
+
+/** From the background to the overlay while the page is being photographed: what is known of the card already. */
+export interface ExpectData extends Pick<OpenData, 'page'> {
+  site: Pick<Portrait, 'host' | 'path'>;
+  /** The material of the card this page already has. */
+  style?: Style;
 }
 
 /** From the overlay to the background: keep this card. The answer is whether it is stored. */
@@ -59,6 +66,8 @@ export interface PopupMessage {
 export type Made = Pick<SaveMessage, 'entry' | 'portrait'>;
 
 interface OverlayApi {
+  /** Starts the graphics and compiles the material for an `open` that follows. Nothing is put on the page yet. */
+  expect(data: ExpectData): void;
   /** Nothing happens if the page has moved on since it was read; the same goes for `make`. */
   open(data: OpenData): Promise<void>;
   /** The same card that `open` would begin with. */

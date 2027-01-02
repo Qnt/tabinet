@@ -1,6 +1,6 @@
 // Lies on top of the open page while the card is shown. The page itself is not changed; closing releases everything.
 import { decodeBase64 } from '../bytes';
-import { roll } from '../card/entry';
+import { type Entry, roll, styleFor } from '../card/entry';
 import { refit } from '../card/photo';
 import type { CardView } from '../card/view';
 import { renderer } from '../engine/resources';
@@ -8,7 +8,7 @@ import type { Portrait } from '../engine/types';
 import { NAME } from '../name';
 import { readPixels } from '../page/pixels';
 import { publicAddress, samePlace } from '../store/address';
-import type { HubMessage, LandedMessage, Made, OpenData, SaveMessage } from './messages';
+import type { ExpectData, HubMessage, LandedMessage, Made, OpenData, SaveMessage } from './messages';
 import css from './overlay.css?inline';
 
 const roomMarkup = () => `<div id="room">
@@ -35,17 +35,11 @@ function prepare({ photo, from }: Awaited<ReturnType<typeof develop>>, blocks: O
   return { ...refit(photo, blocks, from, w, h), w, h };
 }
 
-async function open({ shot, blocks, portrait, page, saved, note = '' }: OpenData) {
-  if (!samePlace(location.href, portrait.url ?? '')) return;
-  portrait.url = publicAddress(location.href);
-  shut?.();
+/** The layer over the page, not on it yet. */
+function layer() {
   const host = document.createElement('div'),
     root = host.attachShadow({ mode: 'open' }),
-    sheet = new CSSStyleSheet(),
-    before = document.activeElement as HTMLElement | null;
-  let view: CardView | null = null,
-    taken: Awaited<ReturnType<typeof develop>> | null = null,
-    settle: ReturnType<typeof setTimeout> | undefined;
+    sheet = new CSSStyleSheet();
   sheet.replaceSync(renderer().cardCss + css);
   root.adoptedStyleSheets = [sheet];
   root.innerHTML = roomMarkup();
@@ -54,6 +48,103 @@ async function open({ shot, blocks, portrait, page, saved, note = '' }: OpenData
   host.setAttribute('role', 'dialog');
   host.setAttribute('aria-label', 'Website card');
   host.popover = 'manual';
+  return { host, $: <T extends HTMLElement = HTMLElement>(id: string) => root.getElementById(id) as T };
+}
+/** What the view asks about; filled in when the page has been photographed. */
+interface Shown {
+  entry: Entry | null;
+  /** What the card is drawn from. */
+  drawn: Portrait;
+  /** The page as it is now. */
+  site: Portrait;
+  made?: number;
+  note: string;
+  failed(): void;
+  closed?(): void;
+}
+function viewOf(page: string, $: ReturnType<typeof layer>['$'], now: Shown): CardView {
+  return renderer().createCardView({
+    $,
+    portrait: () => now.drawn,
+    fresh: () => now.site,
+    made: () => now.made,
+    hub: page
+      ? () => {
+          const message: HubMessage = { kind: 'hub', page };
+          chrome.runtime.sendMessage(message).catch(() => {});
+        }
+      : undefined,
+    get: () => now.entry,
+    set: (e, p) => {
+      now.entry = e;
+      now.drawn = p;
+    },
+    note: () => now.note,
+    save: text => {
+      if (!now.entry || !page) return;
+      const message: SaveMessage = { kind: 'save', page, entry: now.entry, portrait: now.drawn };
+      if (text !== undefined && text !== now.note) message.note = text;
+      return chrome.runtime.sendMessage(message).then(
+        ok => (ok === 'full' ? ('full' as const) : ok === true),
+        () => false, // the extension was updated meanwhile
+      );
+    },
+    landed(color) {
+      if (!page) return; // nothing was stored
+      const [r, g, b] = (color.match(/\d+/g) ?? []).map(v => Math.min(255, +v)),
+        message: LandedMessage = { kind: 'landed', color: [r, g, b, 255] };
+      chrome.runtime.sendMessage(message).catch(() => {});
+    },
+    changed() {},
+    mode() {},
+    failed: () => now.failed(),
+    closed: () => now.closed?.(),
+  });
+}
+
+/** Made while the page is being photographed, for the `open` that follows. */
+let waiting:
+  | (ReturnType<typeof layer> & { page: string; view: CardView; now: Shown; take(): void; drop(): void })
+  | null = null;
+function expect({ page, site, style = styleFor(site) }: ExpectData) {
+  if (shut || waiting) return;
+  const made = layer(),
+    blank = {} as Portrait, // nobody looks at it before `open`
+    now: Shown = { entry: null, drawn: blank, site: blank, note: '', failed: () => drop() };
+  let view: CardView;
+  try {
+    view = viewOf(page, made.$, now);
+  } catch {
+    return; // `open` will find the same and say so
+  }
+  const take = () => {
+      clearTimeout(late);
+      removeEventListener('pagehide', drop);
+      waiting = null;
+    },
+    drop = () => {
+      if (waiting?.view !== view) return;
+      take();
+      view.dispose();
+    },
+    late = setTimeout(drop, 5000); // the photo was not taken
+  addEventListener('pagehide', drop);
+  waiting = { ...made, page, view, now, take, drop };
+  void renderer().warm(style);
+}
+
+async function open({ shot, blocks, portrait, page, saved, note = '' }: OpenData) {
+  if (!samePlace(location.href, portrait.url ?? '')) return waiting?.drop();
+  portrait.url = publicAddress(location.href);
+  shut?.();
+  if (waiting?.page !== page) waiting?.drop();
+  const ready = waiting;
+  ready?.take();
+  const { host, $ } = ready ?? layer(),
+    before = document.activeElement as HTMLElement | null;
+  let view: CardView | null = ready?.view ?? null,
+    taken: Awaited<ReturnType<typeof develop>> | null = null,
+    settle: ReturnType<typeof setTimeout> | undefined;
   // For the time when there is no card to put away.
   const esc = (e: KeyboardEvent) => {
     if (e.key === 'Escape') bye();
@@ -100,6 +191,7 @@ async function open({ shot, blocks, portrait, page, saved, note = '' }: OpenData
   };
   shut = bye;
   store = () => (view?.fresh ? view.keep() : undefined);
+  if (ready) ready.now.failed = bye;
   leave = () => (view && view.mode !== 'page' ? view.close() : bye());
   addEventListener('resize', resized);
   addEventListener('pagehide', bye);
@@ -113,7 +205,6 @@ async function open({ shot, blocks, portrait, page, saved, note = '' }: OpenData
     },
     { passive: false },
   );
-  const $ = <T extends HTMLElement = HTMLElement>(id: string) => root.getElementById(id) as T;
   try {
     const all = await develop(shot, portrait);
     if (shut !== bye) {
@@ -123,51 +214,23 @@ async function open({ shot, blocks, portrait, page, saved, note = '' }: OpenData
     taken = all;
     const prepared = prepare(all, blocks),
       site = readPixels(portrait, prepared.photo);
-    let entry = renderer().mend(saved, saved?.portrait),
-      drawn = (entry && saved?.portrait) || site; // a stored card stays as it was, however the page has changed
-    const made = saved?.made;
+    const entry = renderer().mend(saved, saved?.portrait);
     document.documentElement.append(host);
     host.showPopover?.();
     host.focus({ preventScroll: true });
-    view = renderer().createCardView({
-      $,
-      portrait: () => drawn,
-      fresh: () => site,
-      made: () => made,
-      hub: page
-        ? () => {
-            const message: HubMessage = { kind: 'hub', page };
-            chrome.runtime.sendMessage(message).catch(() => {});
-          }
-        : undefined,
-      get: () => entry,
-      set: (e, p) => {
-        entry = e;
-        drawn = p;
-      },
-      note: () => note,
-      save: text => {
-        if (!entry || !page) return;
-        const message: SaveMessage = { kind: 'save', page, entry, portrait: drawn };
-        if (text !== undefined && text !== note) message.note = text;
-        return chrome.runtime.sendMessage(message).then(
-          ok => (ok === 'full' ? ('full' as const) : ok === true),
-          () => false, // the extension was updated meanwhile
-        );
-      },
-      landed(color) {
-        if (!page) return; // nothing was stored
-        const [r, g, b] = (color.match(/\d+/g) ?? []).map(v => Math.min(255, +v)),
-          message: LandedMessage = { kind: 'landed', color: [r, g, b, 255] };
-        chrome.runtime.sendMessage(message).catch(() => {});
-      },
-      changed() {},
-      mode() {},
+    const now: Shown = {
+      entry,
+      drawn: (entry && saved?.portrait) || site, // a stored card stays as it was, however the page has changed
+      site,
+      made: saved?.made,
+      note,
       failed: bye,
       closed,
-    });
-    const now = fitted(prepared);
-    if (now) view.load(now.photo, now.blocks);
+    };
+    if (ready) Object.assign(ready.now, now);
+    view ??= viewOf(page, $, now);
+    const fit = fitted(prepared);
+    if (fit) view.load(fit.photo, fit.blocks);
     view.open();
   } catch (e) {
     console.error(NAME, e);
@@ -196,6 +259,7 @@ async function make({ shot, portrait }: OpenData): Promise<Made | undefined> {
 /** Leaves the overlay ready in the page; nothing shows until `open`. */
 export function install() {
   globalThis.__siteCard = {
+    expect,
     open,
     make,
     keep: () => store?.(),

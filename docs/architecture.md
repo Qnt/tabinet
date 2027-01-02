@@ -31,7 +31,8 @@
 - The live card takes over from its tile, and gives back to it, in the pose and light of the still picture (`opened.ts` `frame`, `stage.carry`); only then it gets its depth. Keep `LIST` in `stage.ts` equal to the pose of the stored pictures, or the change shows.
 - Sharp pictures are fetched a screen ahead of the scroll and where a thrown list will stop (`sharpen` in `hub.ts`). A graphics card that is too slow gets fewer pixels only while things move fast (`lighten`).
 - "Speed test" behind "..." of the demo page scrolls and opens cards by itself and shows the frame times.
-- `src/overlay` and `src/entrypoints` make the extension out of all this.
+- `src/overlay` and `src/entrypoints` make the extension out of all this. `background.ts` sends `expect` while the page is photographed, and `open` takes over the view that was made for it. There is one view at a time, because the engine has one context: release the waiting one (`drop`) before making another.
+- A creation may begin while its card is still being baked (`soonReady` in `view.ts`). Until `cooking` ends `live` is empty and the clock must not pass the moment the card shows, or the card is baked in one piece and the page freezes.
 - `playground` is the prototype page. It uses the same files from `src/card` as the extension.
 
 ## What is easy to break

@@ -4,6 +4,7 @@ import { readIcon } from '../bytes';
 import type { Portrait } from '../engine/types';
 import { titled } from '../hub/borrow';
 import type {
+  ExpectData,
   HubMessage,
   LandedMessage,
   Made,
@@ -118,11 +119,22 @@ async function gather(
   const files = [];
   if (!quick && !rendered) files.push('art.js');
   if (!loaded) files.push('overlay.js');
+  // Without the collection the card can still be made, it just won't be kept.
+  const known = !quick && page ? getCard(page).catch(e => void console.warn(e)) : undefined,
+    installed = files.length ? chrome.scripting.executeScript({ target, files }) : undefined;
+  // The material does not depend on the photo, so it is compiled while the photo is taken.
+  if (!quick)
+    Promise.all([known, installed])
+      .then(([was]) => {
+        const data: ExpectData = { page, site: { host: portrait.host, path: portrait.path } };
+        if (was && !was.early) data.style = was.card.style;
+        return chrome.scripting.executeScript({ target, func: d => globalThis.__siteCard?.expect(d), args: [data] });
+      })
+      .catch(() => {}); // `open` does without it
   const [shot, saved] = await Promise.all([
     chrome.tabs.captureVisibleTab(tab.windowId, { format: 'jpeg', quality: 92 }),
-    // Without the collection the card can still be made, it just won't be kept.
-    !quick && page ? getCard(page).catch(e => void console.warn(e)) : undefined,
-    files.length && chrome.scripting.executeScript({ target, files }),
+    known,
+    installed,
   ]);
   const current = await chrome.tabs.get(target.tabId);
   if (!current.active || current.windowId !== tab.windowId || current.url !== tab.url) throw Error('Page changed');

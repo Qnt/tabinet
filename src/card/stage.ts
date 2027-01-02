@@ -810,6 +810,26 @@ export function createStage(canvas: HTMLCanvasElement, { readable = false, bare 
   return {
     gl,
     frame,
+    /** The browser has compiled the programs of the stage, so their first use does not hold up the page. */
+    compiled: () =>
+      gl.isContextLost() ||
+      !gl.getExtension('KHR_parallel_shader_compile') ||
+      Object.values(P).every(o => o.at || gl.getProgramParameter(o.p, 0x91b1)),
+    /** Draws the first moment of the creation, which looks like the page itself, with everything that is used for the first time later on. */
+    async rehearse() {
+      frame(1, 0, 0, false);
+      gl.bindVertexArray(empty);
+      gl.enable(gl.BLEND);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, 0, 1, 1);
+      send(use('card'));
+      bind(0, pics?.[0] ?? null);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.bindVertexArray(null);
+      frame(1, 0, 0, false);
+      await settled();
+    },
     size,
     site,
     snapshot,
