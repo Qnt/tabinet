@@ -7,6 +7,7 @@ import { make as el } from '../../src/card/rows';
 import { createDeleted } from '../../src/hub/deleted';
 import { createHub } from '../../src/hub/hub';
 import markup from '../../src/hub/hub.html?raw';
+import { colorsButton } from './colors';
 import './rate.css';
 import { rateButton, testButton } from './rate';
 import { AMOUNTS, createSample } from './sample';
@@ -34,6 +35,9 @@ try {
     );
   $('files').append(
     trial,
+    colorsButton(hub, () => {
+      $('files').hidden = true;
+    }),
     rateButton(),
     testButton(hub, () => {
       $('files').hidden = true;

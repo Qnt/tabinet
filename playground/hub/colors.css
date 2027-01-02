@@ -1,0 +1,278 @@
+/* The color picker. Plain greys on purpose: it must look the same next to any palette. */
+#colors {
+  --line: light-dark(#d0d0d0, #4a4a4a);
+  --quiet: light-dark(#5c5c5c, #b4b4b4);
+  position: fixed;
+  z-index: 8;
+  right: 12px;
+  top: 12px;
+  box-sizing: border-box;
+  width: 272px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  border-radius: 18px;
+  background: light-dark(#f4f4f4, #262626);
+  color: light-dark(#1c1c1c, #f0f0f0);
+  box-shadow:
+    0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1)),
+    0 10px 30px rgb(0 0 0 / 0.2);
+  font-size: 13px;
+  line-height: 1.3;
+}
+#colors[hidden],
+#colors [hidden] {
+  display: none;
+}
+#colors :is(h2, dl, dd) {
+  margin: 0;
+}
+#colors h2 {
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+#colors button {
+  margin: 0;
+  border: 0;
+  padding: 0 12px;
+  min-height: 32px;
+  border-radius: 16px;
+  background: light-dark(#e2e2e2, #3a3a3a);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#colors button:active {
+  scale: 0.97;
+}
+#colors button:disabled {
+  color: var(--quiet);
+  opacity: 0.6;
+  cursor: default;
+  scale: none;
+}
+#colors :is(button, input):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+#colors :is(header, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#colors footer {
+  margin-top: 12px;
+}
+#colors footer button {
+  flex: 1;
+}
+#colors i {
+  display: block;
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.4);
+}
+
+#colors .palettes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 10px 0 8px;
+}
+#colors .palettes button {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.35);
+}
+#colors .palettes button[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+#colors .palettes span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px 3px 3px;
+  border-radius: 9px;
+}
+#colors .palettes i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: none;
+}
+#colors .palettes i + i {
+  width: 10px;
+  height: 3px;
+}
+#colors .chosen {
+  display: grid;
+  margin: 0 0 10px;
+}
+#colors .chosen strong {
+  font-weight: 600;
+}
+#colors .chosen span {
+  color: var(--quiet);
+}
+
+#colors .sides {
+  display: flex;
+  padding: 3px;
+  border-radius: 18px;
+  background: light-dark(#e2e2e2, #363636);
+}
+#colors .sides button {
+  flex: 1;
+  min-height: 28px;
+  background: none;
+  color: var(--quiet);
+}
+#colors .sides button[aria-pressed="true"] {
+  background: light-dark(#fff, #565656);
+  color: inherit;
+}
+
+#colors .roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin: 10px -6px 4px;
+}
+#colors .roles button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: none;
+}
+#colors .roles button[aria-pressed="true"] {
+  background: light-dark(#dcdcdc, #404040);
+}
+#colors .roles i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+#colors .folders {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 2px;
+}
+#colors .folders span {
+  flex: 1;
+}
+#colors .folders button {
+  min-height: 0;
+  padding: 3px;
+  border-radius: 9px;
+  background: none;
+}
+#colors .folders button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px currentColor;
+}
+#colors .folders i {
+  width: 24px;
+  height: 20px;
+  border-radius: 6px;
+}
+
+#colors .mix {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+}
+#colors label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 4px;
+}
+#colors output {
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+#colors input[type="range"] {
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--track);
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.4);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+#colors input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--here);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.35),
+    inset 0 0 0 1px rgb(0 0 0 / 0.2);
+}
+#colors .by-hand {
+  display: flex;
+  gap: 8px;
+}
+#colors .hex {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: light-dark(#fff, #1c1c1c);
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+#colors .by-hand button {
+  flex: none;
+}
+
+#colors .checks {
+  display: grid;
+  gap: 4px;
+}
+#colors .checks div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+#colors .checks dt {
+  color: var(--quiet);
+}
+#colors .checks dd {
+  font-variant-numeric: tabular-nums;
+}
+#colors .checks .low dd {
+  color: light-dark(#b3261e, #ffb4ab);
+}
+
+/* On a phone it takes the lower half, so that the cards can be seen above it. */
+@media (max-width: 640px) {
+  #colors {
+    inset: auto 8px max(8px, env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-height: 50dvh;
+  }
+  #colors .hex {
+    font-size: 16px; /* a smaller one makes a phone zoom in */
+  }
+}
