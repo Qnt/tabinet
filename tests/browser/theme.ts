@@ -14,11 +14,11 @@ try {
     look = () =>
       page.evaluate(() => ({
         kept: localStorage.getItem('theme'),
-        dark: getComputedStyle(document.body).backgroundColor === 'rgb(43, 32, 26)',
+        dark: getComputedStyle(document.body).backgroundColor === 'rgb(30, 32, 24)',
         pressed: document.querySelector('#themes [aria-pressed="true"]')?.textContent,
       })),
     wears = (dark: boolean) =>
-      page.waitForFunction(d => (getComputedStyle(document.body).backgroundColor === 'rgb(43, 32, 26)') === d, dark),
+      page.waitForFunction(d => (getComputedStyle(document.body).backgroundColor === 'rgb(30, 32, 24)') === d, dark),
     open = (on: boolean) => page.waitForFunction(o => (document.getElementById('files')?.hidden === false) === o, on),
     focus = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.textContent),
     kind = (name: string) => page.locator('#themes').getByRole('button', { name }),

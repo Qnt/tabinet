@@ -47,7 +47,7 @@ button {
 }
 /* At rest there is only the card. Its controls wait beside it and show up when the pointer comes near. */
 #room {
-  --row: light-dark(#f3ece5, #44352c);
+  --row: light-dark(#e3e5dd, #373a30);
   --lift: 0 6px 22px rgb(var(--shade) / 0.18);
   --move: cubic-bezier(0.77, 0, 0.175, 1);
   --sheet: cubic-bezier(0.32, 0.72, 0, 1);
@@ -414,7 +414,7 @@ h2 {
   height: 36px;
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px light-dark(rgb(43 26 20 / 0.16), rgb(255 236 222 / 0.2));
+  box-shadow: 0 0 0 1px light-dark(rgb(33 35 26 / 0.16), rgb(238 239 235 / 0.2));
 }
 .ink {
   position: relative;
@@ -510,7 +510,7 @@ h2 {
 .slide .fill {
   position: absolute;
   inset: 0;
-  background: light-dark(#e3d6ca, #5d4a3e);
+  background: light-dark(#c8cbc0, #4a4d40);
   transition: transform 0.22s var(--out);
 }
 .slide .fill::after {
@@ -608,7 +608,7 @@ h2 {
   width: 38px;
   height: 22px;
   border-radius: 11px;
-  background: light-dark(#8d7a6d, #8f7b6e);
+  background: light-dark(#777a70, #7a7e6f);
   cursor: pointer;
   transition: background-color 0.16s;
 }
@@ -706,7 +706,7 @@ button:disabled {
     color: var(--ink);
   }
   #foot button:hover:not(:disabled) {
-    background: light-dark(#dccfc3, #5d4a3e);
+    background: light-dark(#c2c5b9, #4a4d40);
   }
 }
 #tools button:focus-visible::after {

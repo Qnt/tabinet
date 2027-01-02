@@ -1,15 +1,15 @@
-/* Warm paper and dark chocolate. One flat apricot marks what is chosen and the main action, the rest leaves color to the cards.
+/* Herbarium: pressed leaves on a grey sheet, a dark ground by night. One leaf green marks what is chosen and the main action, the rest leaves color to the cards.
    The same on the page of the collection, in the window under the icon and around a card on a site, where `:root` is not ours. */
 :root,
 #room {
-  --ink: light-dark(#2b1a14, #fdf3ec);
-  --soft: light-dark(#5a4a42, #cdb9ad);
-  --face: light-dark(#fffbf7, #3d3027);
+  --ink: light-dark(#21231a, #eeefeb);
+  --soft: light-dark(#50524a, #c4c5c0);
+  --face: light-dark(#f8f9f6, #2f3228);
   /* Menus and sheets that lie over darkened cards */
-  --solid: light-dark(#fffbf7, #372a22);
-  --hold: light-dark(#e6ddd4, #4c3c32);
-  --accent: #ff9e4d;
-  --on-accent: #2b1409;
-  --shade: 58 34 22;
+  --solid: light-dark(#f8f9f6, #292c23);
+  --hold: light-dark(#ced0c6, #3e4138);
+  --accent: light-dark(#426d33, #9ecb78);
+  --on-accent: light-dark(#ffffff, #0f1a06);
+  --shade: 33 35 26;
   --out: cubic-bezier(0.23, 1, 0.32, 1);
 }

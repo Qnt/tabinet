@@ -5,6 +5,7 @@ import { opens } from '../store/address';
 import { type Group, pinOf, titleFor } from '../store/cards';
 import { keepTheme, THEME, type Theme, theme, wear } from '../theme';
 import { type Axis, groupCards, type Item, type Pack } from './groups';
+import { INKS, type Ink } from './inks';
 import { type Drag, hitTest, pointerTrail } from './interaction';
 import { createLabel } from './label';
 import { type Box, chance, clamp, mix, type Place, sheet, shelves } from './layouts';
@@ -21,7 +22,6 @@ const TABS: [Axis, string][] = [
   ['site', 'Sites'],
   ['month', 'Months'],
 ];
-type Ink = readonly [number, number, number];
 
 /** What holds the cards of a pack: a back with the name on its tab and a clear front, see painter.ts. */
 interface Folder {
@@ -58,27 +58,6 @@ export const quoted = (card: HubCard) => `“${titleFor(card)}”`;
 const tall = (cw: number) => clamp(32 / cw, 0.145, 0.27);
 /** How many cards of a closed pack can be leafed through under the pointer. */
 const LEAVES = 10;
-// Colors of the folders, for the light theme and the dark one: plain for packs that make themselves, colored for the person's own.
-const PLAIN: Ink[] = [
-    [0.985, 0.968, 0.945],
-    [0.33, 0.262, 0.215],
-  ],
-  DYES: Ink[][] = [
-    [
-      [0.97, 0.78, 0.71],
-      [0.73, 0.85, 0.93],
-      [0.75, 0.88, 0.77],
-      [0.97, 0.85, 0.58],
-      [0.83, 0.78, 0.94],
-    ],
-    [
-      [0.5, 0.29, 0.23],
-      [0.22, 0.34, 0.44],
-      [0.22, 0.37, 0.28],
-      [0.47, 0.36, 0.15],
-      [0.36, 0.29, 0.49],
-    ],
-  ];
 // Existing larger collections must stay accessible while their owners make room.
 const DISPLAY_LIMIT = ROOM - DOUBLES;
 
@@ -556,10 +535,10 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     folders = new Map<string, Folder>(),
     inkOf = (g: Group | null): Ink => {
       const theme = dark ? 1 : 0;
-      if (!g) return PLAIN[theme];
+      if (!g) return INKS.plain[theme];
       let n = 0;
       for (const ch of g.id) n = (Math.imul(n, 31) + ch.charCodeAt(0)) | 0;
-      return DYES[theme][Math.floor(chance(n) * DYES[theme].length)];
+      return INKS.dyes[theme][Math.floor(chance(n) * INKS.dyes[theme].length)];
     };
   const folderKeys = new Set<string>();
   function divide(dt: number, now: number) {
@@ -582,7 +561,7 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
       if (keyed && keyed === hover && keyed.pack === pack)
         Object.assign(folders.get(pack.key) ?? {}, { x: AJAR, v: 0 }); // keys do not animate
     }
-    if (isItem(aim)) want(`card ${aim.id}`, WIDE_OPEN, PLAIN[dark ? 1 : 0]);
+    if (isItem(aim)) want(`card ${aim.id}`, WIDE_OPEN, INKS.plain[dark ? 1 : 0]);
     let more = false;
     for (const [key, b] of folders) {
       const live = seen.has(key),
@@ -829,11 +808,9 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
   const holders: (string | null)[] = Array(sharps).fill(null),
     loading = new Set<string>(),
     without = new Set<string>(); // there is no sharp picture
-  const mark = [1, 158 / 255, 77 / 255, 1], // --accent in hub.css
-    brink = [0.66, 0.32, 0.08, 1]; // a thin darker line around it: apricot alone is too pale on the light ground
   let line = [0, 0, 0],
     ground = [1, 1, 1],
-    sheetInk = [1, 1, 1]; // the sheet of an opened pack
+    sheetInk: Ink = [1, 1, 1]; // the sheet of an opened pack
   /** The card that is going back to its place from being open. */
   let landing: Item | null = null;
   // The grid and the open sheet each move as a unit. Keep z order and include
@@ -1010,9 +987,9 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
       if (a < 0.02 || y < -d * 2 || y > H + d * 2) return [];
       return [
         dot(0.06, 0.34, 0.9, [0, 0, 0, 0.42 * a], 0.22),
-        dot(0, 0, 1, [0.76, 0.4, 0.13, a]),
-        dot(0, -0.035, 0.93, [mark[0], mark[1], mark[2], a]),
-        dot(-0.13, -0.17, 0.3, [1, 0.9, 0.78, 0.75 * a]),
+        dot(0, 0, 1, [...INKS.pin.edge[dark ? 1 : 0], a]),
+        dot(0, -0.035, 0.93, [...INKS.mark[dark ? 1 : 0], a]),
+        dot(-0.13, -0.17, 0.3, [...INKS.pin.glare[dark ? 1 : 0], 0.75 * a]),
       ];
     };
     const pinIn = (c: Item, back = 0, a = 1) => {
@@ -1212,8 +1189,7 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
       if (!c.on || X[c.at + 4] <= 0.5) continue;
       const w = X[c.at + 2] / WIDE + 12,
         [x, y, h] = [X[c.at] - w / 2, X[c.at + 1] - w * 0.6, w * 1.2 + 1];
-      if (!dark) out.push({ x: x - 1.5, y: y - 1.5, w: w + 3, h: h + 3, ink: brink, round: 13.5 });
-      out.push({ x, y, w, h, ink: mark, round: 12 });
+      out.push({ x, y, w, h, ink: [...INKS.mark[dark ? 1 : 0], 1], round: 12 });
     }
     return out;
   }
@@ -1256,7 +1232,7 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
       round: 6 + by,
     });
     const out: Plate[] = [{ ...plate(8.5, [...line, a]), edge: 2.5 }];
-    if (picked.has(real(c))) out.push(plate(6, mark));
+    if (picked.has(real(c))) out.push(plate(6, [...INKS.mark[dark ? 1 : 0], 1]));
     return out;
   }
   // Sharp pictures are fetched only for the cards that stand large; the rest use the small ones. They come before the card
@@ -2721,10 +2697,9 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     const css = getComputedStyle(document.body);
     ground = rgb(css.backgroundColor);
     dark = ground[0] * 0.3 + ground[1] * 0.6 + ground[2] * 0.1 < 0.4;
-    sheetInk = dark ? [0.24, 0.19, 0.155] : [1, 0.985, 0.97];
+    sheetInk = INKS.sheet[dark ? 1 : 0];
     paint.ground(ground, solidGround.matches);
-    // The tint of the bars: opaque enough for words over any card.
-    paint.tint(dark ? [0.204, 0.15, 0.12, 0.72] : [1, 0.985, 0.97, 0.64]);
+    paint.tint(INKS.glass[dark ? 1 : 0]);
     line = rgb(css.color);
     if (front) front.ink = inkOf(openPack()?.own ?? null);
     family = css.fontFamily;

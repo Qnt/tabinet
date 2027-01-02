@@ -8,23 +8,23 @@
   margin: 2px 0;
   stroke: none;
   border-radius: 14px;
-  background: light-dark(#e6ddd4, #211813);
+  background: light-dark(#ced0c6, #171812);
 }
 #path :is(g, path, use) {
   transform-box: fill-box;
   transform-origin: center;
 }
 #path .face {
-  fill: light-dark(#fffbf7, #3d3027);
+  fill: var(--face);
 }
 #path .hold {
-  fill: light-dark(#ede6df, #55443a);
+  fill: light-dark(#d7d9d0, #44473b);
 }
 #path .soft {
-  fill: light-dark(#c9bbb0, #7d695d);
+  fill: light-dark(#b1b3a8, #696c5e);
 }
 #path .line {
-  stroke: light-dark(#e6ddd4, #4c3c32);
+  stroke: light-dark(#ced0c6, #3e4138);
 }
 #path .shade {
   filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.16));
@@ -37,8 +37,8 @@
   fill: var(--mark);
 }
 #path .made-up {
-  --ground: light-dark(#e6ddd4, #4c3c32);
-  --mark: light-dark(#cdbfb4, #6b574a);
+  --ground: light-dark(#ced0c6, #3e4138);
+  --mark: light-dark(#b4b7ac, #575a4c);
 }
 /* The three sites: colors, when the turn of each comes and how far its look flies to the card */
 #path .s1 {
@@ -65,7 +65,7 @@
 }
 #path .globe {
   fill: none;
-  stroke: light-dark(#5a4a42, #cdb9ad);
+  stroke: light-dark(#50524a, #c4c5c0);
   stroke-width: 1.3;
 }
 #path .allow rect {
@@ -389,7 +389,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   #job button:not(#jobgo):hover {
-    background: light-dark(rgb(90 45 20 / 0.1), rgb(255 235 220 / 0.14));
+    background: light-dark(rgb(33 35 26 / 0.1), rgb(238 239 235 / 0.14));
   }
 }
 #jobtext {
@@ -403,7 +403,7 @@
   font-weight: 600;
 }
 #job #jobgo.quiet {
-  background: light-dark(rgb(90 45 20 / 0.12), rgb(255 235 220 / 0.14));
+  background: light-dark(rgb(33 35 26 / 0.12), rgb(238 239 235 / 0.14));
   color: inherit;
 }
 #job #jobclose {
@@ -413,7 +413,7 @@
 #gone {
   position: absolute;
   inset: 0;
-  background: light-dark(rgb(255 158 77 / 0.32), rgb(255 158 77 / 0.24));
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
   transform-origin: 0 50%;
   transform: scaleX(0);
   transition: transform 0.4s linear;
