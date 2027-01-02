@@ -55,9 +55,9 @@ interface CardHost {
   made(): number | undefined;
   /** Shows the card in the collection. Without it there is no such button. */
   hub?(): void;
-  /** Pixels that a bare card leaves free for what the host says about it: under the card, on a phone above it. */
+  /** Pixels that a bare card leaves free for what the host says about it, under the card. */
   words?(): number;
-  /** More buttons beside the card, after the view's own. */
+  /** More buttons, after the view's own. The host may move them all into a bar of its own. */
   actions?: Action[];
   /** Something of the host lies over the card and gets the keys and clicks itself. */
   covered?(): boolean;

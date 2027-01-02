@@ -61,11 +61,8 @@ export function createOpened(host: Host) {
     ready = false,
     copying = false;
   /** The room under the card: for the bar, which stands where that of the collection does, and some air over it. */
-  let tall = 52; // the row that is always seen; on a phone it is two
-  const words = () => {
-    tall = line.offsetHeight || tall;
-    return tall + 30;
-  };
+  // While the menu is open the bar is out of sight and can't be measured: one row, or two in a narrow window, see hub.css.
+  const words = () => (line.offsetHeight || (innerWidth <= 560 ? 100 : 52)) + 30;
   const waiting = new Map<HubCard, ReturnType<typeof setTimeout>>();
 
   function start(): CardView {
@@ -102,6 +99,8 @@ export function createOpened(host: Host) {
             asked = null;
             back.face(document.body.hasAttribute('data-keys'));
           }
+          // The window may have changed while the menu was open.
+          else if (m === 'card' && view) back.spot(view.spot());
           if (free) back.rest();
         },
         covered: () => !$('packs').hidden || pressed || leaving,
@@ -124,15 +123,39 @@ export function createOpened(host: Host) {
   }
   // The press that puts the list of packs away does nothing else, and so does the one that ends the writing of a title,
   // unless it is meant for the switch beside it. A press outside the bar puts the upper floor away in the same manner.
-  let pressed = false;
+  let pressed = false,
+    away = false,
+    wanted = false; // Edit was pressed before the live card was there
   window.addEventListener(
     'pointerdown',
     e => {
       const at = e.target as Node,
-        listed = !$('packs').hidden,
-        away = !listed && raised() && view?.mode !== 'edit' && !dock.contains(at);
+        listed = !$('packs').hidden;
+      away = !listed && raised() && view?.mode !== 'edit' && !dock.contains(at);
       pressed = listed || away || (!!written && !back.button.contains(at));
       if (away) raise(false);
+    },
+    true,
+  );
+  // Nor does it put the caret into the note or follow the address on the back.
+  window.addEventListener('mousedown', e => away && e.preventDefault(), true);
+  let begun = false; // the first click of a double one was on the bar too
+  window.addEventListener(
+    'click',
+    e => {
+      const at = e.target as Element,
+        on = dock.contains(at);
+      if (away && e.detail) e.preventDefault(); // not one from the keyboard after a press that made no click
+      away = false;
+      // The second half of a double click on the tile is not meant for the bar that came up in its place.
+      const astray = on && e.detail > 1 && !begun;
+      begun = on && !astray;
+      // These work on the live card, so there is nothing for them to do before it is there.
+      const early = !$('room').classList.contains('live') && at.closest('#tune, #roll, #back, #copy');
+      if (!astray && !(on && early)) return;
+      if (!astray && early && early.id === 'tune') wanted = true;
+      e.preventDefault();
+      e.stopImmediatePropagation();
     },
     true,
   );
@@ -353,7 +376,10 @@ export function createOpened(host: Host) {
     dock.classList.toggle('up', up);
     acts.setAttribute('aria-expanded', String(up));
   }
+  // The focus stays where it was, so that Enter still opens the page.
+  acts.onmousedown = e => e.preventDefault();
   acts.onclick = e => {
+    written?.();
     raise(!raised());
     if (raised() && !e.detail)
       floor.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
@@ -363,7 +389,7 @@ export function createOpened(host: Host) {
     'keydown',
     e => {
       if (e.key !== 'Escape' || !card || leaving || !raised() || written || view?.mode === 'edit') return;
-      if (!$('packs').hidden) return;
+      if (e.isComposing || !$('packs').hidden || (e.target as Element).id === 'why') return;
       e.preventDefault();
       e.stopImmediatePropagation();
       const inside = floor.contains(document.activeElement);
@@ -387,7 +413,7 @@ export function createOpened(host: Host) {
     if (!stay) raise(false);
     seen = deep = turned = 0;
     asked = null;
-    free = ready = false;
+    free = ready = wanted = false;
     card = null;
     neighbor = undefined;
     entry = null;
@@ -454,6 +480,7 @@ export function createOpened(host: Host) {
     close() {
       written?.();
       asked = null;
+      wanted = false;
       // From the back it leaves as the second half of a turn.
       turned = Math.min(1.2, back.front());
       if (calm.matches) turned = 0;
@@ -499,6 +526,8 @@ export function createOpened(host: Host) {
         if (far < 12 && !$('room').classList.contains('live')) {
           renderer().slices(false);
           $('room').classList.add('live');
+          if (wanted) $('tune').click();
+          wanted = false;
         }
         turned = Math.max(0, turned - 3 * by(DEEP));
         if (seen < 1) seen = Math.min(1, seen + by(SEEN));

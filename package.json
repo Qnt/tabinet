@@ -24,6 +24,7 @@
     "test": "bun test tests/unit",
     "test:browser": "node tests/browser/extension.ts && node tests/browser/hub.ts",
     "test:collection": "node tests/browser/collection.ts",
+    "test:bar": "node tests/browser/bar.ts",
     "test:cloud": "bun tests/browser/cloud.ts",
     "test:designs": "node tests/browser/designs.ts",
     "test:import": "node tests/browser/import.ts",
