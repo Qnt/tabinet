@@ -467,7 +467,7 @@ function settled() {
 let listening = false;
 /** Measures the answer of an idle graphics card, in time that is only waited away. */
 async function listen() {
-  if (listening) return;
+  if (!gl || listening) return; // `dispose` may have come while the last piece was drawn, and a throw here would leave `listening` on
   listening = true;
   const to = strips,
     ms = await settled();
