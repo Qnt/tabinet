@@ -1127,10 +1127,10 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
   room.addEventListener('pointerup', e => {
     if (e.pointerType !== 'mouse') alone();
   });
-  // The card answers a press the way its material would. In the collection an invisible button lies over it, which also turns it over.
+  // The card answers a press the way its material would.
   room.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button || up || back || away >= 0 || (mode !== 'card' && mode !== 'edit')) return;
-    if (!['stage', 'turn'].includes((e.target as Element).id) || env.covered?.()) return;
+    if (e.target !== $('stage') || env.covered?.()) return;
     const r = room.getBoundingClientRect();
     if (stage.press(e.clientX - r.left, e.clientY - r.top)) run();
   });

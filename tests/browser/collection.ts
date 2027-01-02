@@ -106,13 +106,14 @@ try {
   // The back of an open card: write a note, turn back, close, find it by the note and open it again.
   const turn = page.locator('#turn'),
     why = page.locator('#why');
-  // The card itself is the button, on both sides.
-  const flip = async () => {
-    const r = await turn.boundingBox();
-    assert.ok(r);
-    await page.mouse.click(r.x + r.width * 0.5, r.y + r.height * 0.6);
-  };
-  assert.equal(await turn.getAttribute('aria-label'), 'Turn over');
+  // The switch under the address turns the card, a press on the card itself does not.
+  const flip = () => turn.click(),
+    press = async () => {
+      const { width, height } = page.viewportSize() as { width: number; height: number };
+      await page.mouse.click(width / 2, height * 0.45);
+      await page.waitForTimeout(300);
+    };
+  assert.equal(await turn.getAttribute('aria-label'), 'Front Back, turn over');
   assert.equal(await page.locator('#tools #turn').count(), 0);
   // The way to the page: the address of the card itself, or Enter.
   const visit = page.locator('#visit'),
@@ -152,6 +153,14 @@ try {
   assert.equal(await title.textContent(), 'Quokka nights');
   assert.ok(await hub(h => !!h.state.open));
   assert.equal(await page.locator('#back-side').isVisible(), false);
+  // The switch right under the field turns the card with the same press.
+  await title.click();
+  await page.keyboard.type('Quokka mornings');
+  await flip();
+  assert.equal(await title.textContent(), 'Quokka mornings');
+  await page.waitForSelector('#back-side:not([hidden])');
+  await flip();
+  await page.waitForSelector('#back-side', { state: 'hidden' });
   // From the keyboard the title keeps the focus; put away in the middle, it is stored.
   await title.focus();
   await page.keyboard.press('Enter');
@@ -186,11 +195,15 @@ try {
   const shot = () =>
       page.locator('#stage').screenshot({ style: '#back-side, #about, #tools { visibility: hidden !important }' }),
     front = await shot();
+  await press();
+  assert.equal(await page.locator('#back-side').isVisible(), false, 'a press on the front');
   await flip();
   await page.waitForSelector('#back-side:not([hidden])');
-  assert.equal(await turn.getAttribute('aria-label'), 'Turn back');
+  assert.equal(await turn.getAttribute('aria-label'), 'Front Back, turn back');
+  await press();
+  assert.ok(await page.locator('#back-side').isVisible(), 'a press on the back');
   assert.ok(!front.equals(await shot()), 'the back is drawn');
-  // Space does the same, and after a press on the card Enter still leaves for the page.
+  // Space does the same, and after a press on the switch Enter still leaves for the page.
   await flip();
   await page.waitForSelector('#back-side', { state: 'hidden' });
   await opens(() => page.keyboard.press('Enter'));
@@ -207,7 +220,7 @@ try {
   assert.equal(await hub(h => h.state.items.length), kept);
   await flip();
   await page.waitForSelector('#back-side', { state: 'hidden' });
-  assert.equal(await turn.getAttribute('aria-label'), 'Turn over');
+  assert.equal(await turn.getAttribute('aria-label'), 'Front Back, turn over');
   // A selection may end beside the card, and Enter may belong to the keyboard's own list.
   await flip();
   await why.focus();
@@ -272,20 +285,20 @@ try {
     document.getElementById('back')?.click();
     document.getElementById('turn')?.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
   });
-  await page.waitForTimeout(4000);
-  assert.equal(
-    await turn.getAttribute('aria-label'),
-    (await page.locator('#back-side').isVisible()) ? 'Turn back' : 'Turn over',
-  );
+  await page.waitForFunction(() => {
+    const label = document.getElementById('turn')?.getAttribute('aria-label');
+    return label === (document.getElementById('back-side')?.hidden ? 'Front Back, turn over' : 'Front Back, turn back');
+  });
+  await page.waitForTimeout(500);
   if (await page.locator('#back-side').isVisible()) await flip();
   await page.waitForSelector('#back-side', { state: 'hidden' });
-  // Edit pressed just after the card: the design is changed on the front.
+  // Edit pressed just after the switch: the design is changed on the front.
   await flip();
   await page.waitForTimeout(60);
   await page.evaluate(() => document.getElementById('tune')?.click());
   await page.waitForTimeout(1500);
   assert.equal(await page.locator('#back-side').isVisible(), false, 'the front in the menu');
-  assert.equal(await turn.getAttribute('aria-label'), 'Turn over');
+  assert.equal(await turn.getAttribute('aria-label'), 'Front Back, turn over');
   await page.keyboard.press('Escape');
   // A note from a computer whose clock is ahead can still be changed.
   const ahead = await hub(h => {

@@ -784,22 +784,6 @@ body :focus-visible {
     opacity: 0.35;
   }
 }
-/* A press on the opened card turns it over. */
-#turn {
-  position: absolute;
-  padding: 0;
-  border: 0;
-  border-radius: 16px;
-  outline-offset: 6px;
-  background: none;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-body.tuning #turn,
-#room:not(.live) #turn {
-  visibility: hidden;
-}
 /* What is written on the back of the opened card. The back itself is drawn on the stage; hand.ts says where and how to write on it. */
 #back-side {
   position: fixed;
@@ -815,7 +799,6 @@ body.tuning #turn,
   height: calc(var(--w) * 1.2);
   padding: calc(var(--w) * var(--top)) calc(var(--w) * var(--side)) calc(var(--w) * var(--low));
   color: var(--ink);
-  cursor: pointer;
 }
 /* Cut into clay or metal: the lower edge of a letter catches the light. */
 #back-card[data-cut="in"] {
@@ -1063,6 +1046,75 @@ body.tuning #turn,
   font-size: 14px;
   pointer-events: auto;
 }
+/* The two sides of the card. The mark goes to the other one at the press, without waiting for the card. */
+#about #turn {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  width: 168px;
+  margin: 9px auto 0;
+  padding: 0;
+  overflow: visible;
+}
+#turn::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+#turn em {
+  position: absolute;
+  inset: 3px 50% 3px 3px;
+  border-radius: 20px;
+  background: var(--accent);
+  transition: transform 0.2s var(--out);
+}
+#turn.over em {
+  transform: translateX(100%);
+}
+#turn span {
+  position: relative;
+  font-weight: 600;
+  color: var(--soft);
+  transition: color 0.16s var(--out);
+}
+#turn:not(.over) span:first-of-type,
+#turn.over span:last-of-type {
+  color: var(--on-accent);
+}
+[data-keys] #turn * {
+  transition: none;
+}
+@media (max-width: 760px) {
+  #about #turn {
+    width: 200px;
+    height: 44px;
+    border-radius: 22px;
+  }
+}
+/* A phone on its side: there is no height to spare, but room to the left of the card. */
+@media (max-height: 480px) and (min-width: 545px) {
+  #about #turn {
+    position: absolute;
+    right: calc(50% + 28vh + 16px);
+    bottom: calc(100% + 32px);
+    width: 120px;
+    height: 44px;
+    margin: 0;
+    border-radius: 22px;
+  }
+}
+@media (max-height: 480px) and (min-width: 545px) and (max-width: 760px) {
+  #about #turn {
+    top: calc(100% + 32px);
+    bottom: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #turn em {
+    transition: none;
+  }
+}
 body.tuning #about,
 body.lifting #toast {
   display: none;
@@ -1125,6 +1177,9 @@ body.open :is(#foot-bar, #inside) * {
   }
   #about #rename:hover {
     background: var(--face);
+  }
+  #turn:hover span {
+    color: var(--ink);
   }
   .seg button:hover,
   #find:hover {
