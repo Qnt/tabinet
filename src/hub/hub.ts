@@ -93,7 +93,8 @@ export type Hub = Awaited<ReturnType<typeof createHub>>;
 
 /** `$` finds the elements of hub.html. */
 export async function createHub($: <T extends HTMLElement = HTMLElement>(id: string) => T, source: HubSource) {
-  wear(); // the extension has done it already in the head of its page
+  // The extension has done it already in the head of its page. Without a choice, what the page around gave stays.
+  if (theme() !== 'system') wear();
   const stage = $<HTMLCanvasElement>('cards'),
     calm = matchMedia('(prefers-reduced-motion: reduce)'),
     finger = matchMedia('(any-hover: none)'),
@@ -2537,7 +2538,7 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     hush(); // in a narrow window it would lie over the list
     $('files').hidden = false;
     fit($('themes'), $('themes'), 7);
-    dress();
+    dress(true);
     $('more').setAttribute('aria-expanded', 'true');
     above($('files'), $('more'));
     $('files').querySelector<HTMLElement>('button:not([hidden])')?.focus();
@@ -2545,15 +2546,22 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
   // The theme. The menu stays open, so that the themes can be compared.
   const themes = Array.from($('themes').querySelectorAll('button'));
   let worn = theme(); // the storage may be turned off, so it is not asked again
-  function dress() {
-    const row = $('themes');
+  /** `now`: the mark is there at once, as the menu opens with it. */
+  function dress(now = false) {
+    if ($('files').hidden) return; // nothing to measure; it is dressed as it opens
+    const row = $('themes'),
+      mark = $('worn');
+    if (now) mark.style.transition = 'none';
     for (const b of themes) {
       const on = b.dataset.id === worn;
       b.setAttribute('aria-pressed', String(on));
       if (!on) continue;
-      $('worn').style.setProperty('--left', `${b.offsetLeft + 3}px`);
-      $('worn').style.setProperty('--right', `${row.clientWidth - b.offsetLeft - b.offsetWidth + 3}px`);
+      mark.style.setProperty('--left', `${b.offsetLeft + 3}px`);
+      mark.style.setProperty('--right', `${row.clientWidth - b.offsetLeft - b.offsetWidth + 3}px`);
     }
+    if (!now) return;
+    getComputedStyle(mark).clipPath; // taken in before motion is allowed again
+    mark.style.transition = '';
   }
   for (const b of themes)
     b.onclick = () => {

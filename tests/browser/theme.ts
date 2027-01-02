@@ -89,6 +89,20 @@ try {
     other.remove();
   });
   await wears(false);
+  // The menu opens with its mark in place, though the theme was changed while it was shut.
+  const marked = await page.evaluate(() => {
+    document.getElementById('more')?.click();
+    const mark = document.getElementById('worn') as HTMLElement,
+      on = document.querySelector('#themes [aria-pressed="true"]') as HTMLElement;
+    return {
+      on: on.textContent,
+      left: getComputedStyle(mark).clipPath.split(' ').at(-3),
+      at: `${on.offsetLeft + 3}px`,
+    };
+  });
+  assert.equal(marked.on, 'Light');
+  assert.equal(marked.left, marked.at);
+  await page.keyboard.press('Escape');
 
   // A narrow window, also with larger letters.
   for (const [width, zoom] of [
@@ -96,6 +110,7 @@ try {
     [360, 1.3],
     [360, 1.5],
     [320, 1],
+    [250, 1], // a page made twice as large
   ]) {
     await page.setViewportSize({ width, height: 700 });
     await page.addStyleTag({
@@ -123,6 +138,19 @@ try {
     await shoot(`narrow-${width}-${zoom}`);
     await page.keyboard.press('Escape');
   }
+  // Without a choice of its own the page keeps the theme that was given to it from around.
+  await page.evaluate(() => localStorage.clear());
+  await page.route('**/*', async route => {
+    if (route.request().resourceType() !== 'document') return route.fallback();
+    const answer = await route.fetch();
+    await route.fulfill({
+      response: answer,
+      body: (await answer.text()).replace('<html', '<html data-theme="dark"'),
+    });
+  });
+  await page.reload();
+  await page.waitForFunction(() => 'hub' in window);
+  assert.equal((await look()).dark, true, 'the theme given from around');
   assert.deepEqual(errors, []);
   console.log('The theme works');
 } finally {

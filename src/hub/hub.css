@@ -407,7 +407,7 @@ body :focus-visible {
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  min-width: 288px;
+  min-width: min(288px, calc(100vw - 32px)); /* of a page made much larger there is less */
   margin-top: 6px;
   border-radius: 20px;
   background: var(--hold);
@@ -427,6 +427,12 @@ body :focus-visible {
 }
 #themes svg {
   margin: 0;
+}
+/* The words alone say it where there is no room for both. */
+@media (max-width: 300px) {
+  #themes svg {
+    display: none;
+  }
 }
 #themes button[aria-pressed="true"] {
   background: none;
