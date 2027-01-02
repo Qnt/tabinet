@@ -36,7 +36,24 @@ try {
   assert.notEqual((await p.screenshot()).toString('base64'), under);
   assert.equal(await p.locator('#kept.on').count(), 0);
 
+  // A press is answered by the card and by nothing else.
   await p.mouse.move(600, 370);
+  await p.waitForTimeout(3000);
+  await shoot('still');
+  const still = (await p.screenshot()).toString('base64'),
+    told = (await lab(l => l.log)).length;
+  await p.mouse.down();
+  await p.waitForTimeout(600);
+  await shoot('pressed');
+  assert.notEqual((await p.screenshot()).toString('base64'), still, 'the card answers a press');
+  await p.mouse.up();
+  await p.waitForTimeout(6000);
+  await shoot('released');
+  const after = (await p.screenshot()).toString('base64');
+  await p.waitForTimeout(400);
+  assert.equal((await p.screenshot()).toString('base64'), after, 'and comes to rest');
+  assert.equal((await lab(l => l.log)).length, told);
+
   await p.locator('#bin').click();
   await p.locator('#tune').click();
   await p.waitForTimeout(600);

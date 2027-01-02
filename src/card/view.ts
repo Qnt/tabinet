@@ -276,6 +276,7 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     const o = back ? rear : live;
     if (back && !o) return false;
     up = back;
+    stage.unpress();
     stage.settle();
     if (o) stage.change(o);
     run();
@@ -1103,6 +1104,19 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
   room.addEventListener('pointerup', e => {
     if (e.pointerType !== 'mouse') alone();
   });
+  // The card answers a press the way its material would. In the collection an invisible button lies over it, which also turns it over.
+  room.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button || up || back || away >= 0 || (mode !== 'card' && mode !== 'edit')) return;
+    if (!['stage', 'turn'].includes((e.target as Element).id) || env.covered?.()) return;
+    const r = room.getBoundingClientRect();
+    if (stage.press(e.clientX - r.left, e.clientY - r.top)) run();
+  });
+  const release = () => {
+    stage.release();
+    if (mode !== 'page') run();
+  };
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, release, true);
+  addEventListener('blur', release);
   $('stage').addEventListener('webglcontextlost', e => {
     e.preventDefault();
     ready = false;
@@ -1290,6 +1304,8 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
       pictures?.then(p => p.close());
       removeEventListener('keydown', key, true);
       for (const t of HEARD) removeEventListener(t, hush, true);
+      for (const t of ['pointerup', 'pointercancel']) removeEventListener(t, release, true);
+      removeEventListener('blur', release);
       meter.stop();
       if (live) old.push(live);
       blind();

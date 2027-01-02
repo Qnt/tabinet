@@ -107,4 +107,79 @@ export const PROGRAMS = {
       o = vec4(c.rgb * k + flash * in_ * soft * (uGlow * wave * .34 + exp(-pow(f / .018, 2.)) * step(.001, uTake) * .18), c.a * k); }
     void main(){ shade(); o *= uFade; }`,
   ],
+  // The finished card while it is pressed; the numbers are those of `FEEL` in press.ts. Where nothing happens it gives the very pixels of `card`.
+  press: [
+    `out vec2 vUv, vQ; void main(){ vUv = K[gl_VertexID]; vQ = (vUv - .5) * vec2(1.26, 1.5); gl_Position = seen(vec3(vQ * uCU, 0.)); }`,
+    `uniform sampler2D uFace; uniform float uFade, uLast; uniform vec3 uGlow; uniform vec3 uTile; uniform vec4 uTap[3]; uniform highp int uSkin; in vec2 vUv, vQ; out vec4 o;
+    vec2 off = vec2(0.), split = vec2(0.); vec3 mul = vec3(1.), add = vec3(0.); vec4 paint = vec4(0.); float damp_ = 0.; // where to look instead, colours apart, darker, light, paint over it, water in the paper
+    float ring(float r, float at, float w){ r = (r - at) / w; return exp(-r * r); }
+    vec3 hue(float t){ return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); }
+    // A hollow: what is in it looks smaller, the wall that turns from the window above is darker. Below zero it is a bulge.
+    void dent(vec2 d, float p, float w, float deep, float dark){ float r = length(d), g = exp(-r * r / (w * w)); off += d * p * deep * g; mul *= 1. - dark * p * g * dot(d, vec2(-.47, .88)) / w * 1.6; }
+    // A block that was struck some time ago: it jumps and dies away.
+    float struck(float s){ return s > 0. ? smoothstep(0., .04, s) * exp(-s * 7.) : 0.; }
+    // The tile at this point: its middle, and in z the distance to its edge. The same cut as piece() in the engine's shaders. uTile: pattern, tiles in a row, half width of the one with the name.
+    vec3 piece(vec2 p){
+      const vec2 F = vec2(.499, .599); float S = 2. * F.x / uTile.y, d; vec2 q = p + F, ce;
+      if (uTile.x < .5 || uTile.x > 3.5) { vec2 s = vec2(S, 2. * F.y / floor(2. * F.y / S + .5)); ce = (floor(q / s) + .5) * s - F; vec2 g = s * .5 - abs(p - ce); d = min(g.x, g.y); }
+      else if (uTile.x < 1.5) { vec2 s = vec2(S * .5, 2. * F.y / floor(F.y / S + .5)); float c = floor(q.x / s.x), o = mod(c, 2.) * .5; ce = (vec2(c, floor(q.y / s.y + o) - o) + .5) * s - F; vec2 g = s * .5 - abs(p - ce); d = min(g.x, g.y); }
+      else if (uTile.x < 2.5) { vec2 r = vec2(S, S * 1.7320508), h = r * .5, a = mod(p, r) - h, b = mod(p - h, r) - h, g = dot(a, a) < dot(b, b) ? a : b; ce = p - g; g = abs(g); d = S * .5 - max(dot(g, vec2(.5, .8660254)), g.x); }
+      else { float R = S * .5, top = ceil((p.y + R) / R); d = 9.; ce = p; for (int k = 0; k < 4; k++) { float row = top - float(k), o = mod(row, 2.) * .5; vec2 c = vec2((floor(p.x / S - o + .5) + o) * S, row * R); float r = length(p - c); if (r < R) { d = min(d, R - r); ce = c - vec2(0., R * .5); break; } d = min(d, r - R); } }
+      float name = box(p - vec2(0., -.4625), vec2(uTile.z, .076), .002); return name < 0. ? vec3(0., -.4625, -name) : vec3(ce, min(d, name));
+    }
+    float bright(){ vec4 c = texture(uFace, vUv); return max(max(c.r, c.g), c.b); }
+    void answer(vec4 tap){
+      vec2 q = vQ, d = q - tap.xy; float r = length(d), p = tap.z, a = tap.w, e = 1. - smoothstep(.55, 1., a / uLast); vec2 n = d / max(r, .001);
+      if (uSkin < 0) add += (uGlow * .6 + .4) * p * .16 * exp(-r * r / .03);
+      else if (uSkin == 0) { // paper: the cut lines tremble, one row after another
+        float row = (floor(q.y * 51.6) + .5) / 51.6 - tap.y, w = ring(abs(row), a * 1.3, .1) * e; dent(d, p, .15, .2, .2);
+        off.x += sin(abs(row) * 75. - a * 60.) * w * .008 * exp(-abs(d.x) * 2.); }
+      else if (uSkin == 1) { // layers of nacre: the colours run outwards, hardly seen on the lacquer
+        float s = r + (vn(q * 5.) - .5) * .09; vec3 c = hue(s * 3.2 - a * 1.4) - .32; dent(d, p, .13, .08, .1);
+        add += c * (ring(s, a * .72, .15) * .62 * e + p * .36 * exp(-r * r / .016)) * (.1 + .9 * smoothstep(.25, .6, bright())); }
+      else if (uSkin == 2) { // one tile goes down, the ones around it knock
+        vec3 t = piece(q); vec2 m = t.xy, l = q - m; float far = length(m - tap.xy), rim = smoothstep(.016, .002, t.z); bool own = distance(m, piece(tap.xy).xy) < .004;
+        float k = own ? p : struck(a - far * .55) * exp(-far * 2.6) * .9, side = dot(l, vec2(-.47, .88)) / (length(l) + .004); off += l * k * .10; mul *= 1. - k * (own ? .13 : .06) - .5 * max(k, 0.) * rim * max(side, 0.); add += .5 * max(k, 0.) * rim * max(-side, 0.);
+        add += (own ? .5 : .28) * ring((l.x + l.y) * uTile.y, (a - .1 - far * .55) * 7. - 1.2, .16) * e * exp(-far * 2.) * (1. - rim); }
+      else if (uSkin == 3) { // thread is soft: a deep hollow, and every stitch leans its own way
+        vec2 i = floor((q + vec2(.46, .56)) / .023); float s = h1(i) - .5, w = p * exp(-r * r / .03) + ring(r, a * .62, .07) * .35 * e; dent(d, p, .19, .26, .5);
+        off += vec2(s, h1(i + 9.) - .5) * .012 * w; mul *= 1. + s * .5 * w; }
+      else if (uSkin == 4) { // metal hums, a glint runs over the glaze
+        float u = abs(dot(d, vec2(.82, .57))), at = a * 2.; add += vec3(1., .98, .94) * (ring(u, at, .04) * .4 + ring(u, at - .11, .014) * .22) * e * smoothstep(0., .06, a);
+        off += n * sin(r * 80. - a * 75.) * exp(-a * 5. - r * 3.) * .003; dent(d, p, .09, .05, .08); }
+      else if (uSkin == 5) { // foil: a rainbow opens around the finger
+        vec3 c = hue(atan(d.y, d.x) / 3.1416 + r * 3.5 - a * 1.3); dent(d, p, .12, .16, .45); add += c * (ring(r, a * .9, .1) * .42 * e + p * .26 * exp(-r * r / .01)); }
+      else if (uSkin == 6) { // wet paint: ripples, then a damp spot that dries from the rim
+        float s = r + (vn(mat2(.8, .6, -.6, .8) * q * 5.) - .5) * .08 + (vn(mat2(.5, .87, -.87, .5) * q * 13. + 4.) - .5) * .045 + (vn(q * 34.) - .5) * .018, edge = .04 + .17 * (1. - exp(-a * 2.6)), dry = smoothstep(0., .1, a) * (1. - smoothstep(.3, 1., a / uLast));
+        off += n * sin((r - a * .45) * 60.) * ring(r, a * .45 - .05, .11) * .012 * exp(-a * 1.3); damp_ = max(damp_, dry * (.62 * smoothstep(edge + .02, edge - .05, s) + .34 * ring(s, edge, .011))); dent(d, p, .12, .08, .12); }
+      else if (uSkin == 7) { // thermal paper keeps the warmth of the finger for a while, its ridges too
+        vec2 f = mat2(.97, .24, -.24, .97) * d * vec2(1.25, .92); float l = length(f - vec2(.004, -.012)) + (vn(f * 38.) - .5) * .012, warm = smoothstep(0., .14, a) * (1. - smoothstep(.3, 1., a / uLast));
+        float print = smoothstep(.066, .040, length(f) + (vn(q * 60.) - .5) * .02) * (.34 + .66 * smoothstep(-.35, .45, sin(l * 620.))) * (.7 + .3 * h1(floor(q * 220.))); paint = vec4(.16, .15, .22, max(paint.a, print * warm * .62));
+        float y = abs(d.y), w = ring(y, a * 1.1, .12) * e; off.y += sin((y - a * 1.1) * 24.) * w * .010; mul *= 1. + cos((y - a * 1.1) * 24.) * w * .05; dent(d, p, .16, .12, .14); }
+      else if (uSkin == 8) { // the block under the finger lights up, and the light goes from block to block
+        vec2 i = brick(q), m = vec2((i.x + .5 - mod(i.y, 2.) * uBrick.z) / uBrick.x - .5, (i.y + .5) / uBrick.y - .5) * vec2(.974, 1.174), l = (q - m) * uBrick.xy; float far = length(m - tap.xy);
+        float k = (i == brick(tap.xy) ? max(p, 0.) * .8 : 0.) + struck(a - far * .6) * exp(-far * 3.) * 1.2, heart = 1. - smoothstep(.1, .62, length(l)); off += (q - m) * k * .16; mul *= mix(vec3(1.), uGlow * 1.3 + .05, min(k, 1.) * .55 * (1. - heart * .8)); add += (uGlow * .5 + .5) * k * .9 * heart; }
+      else if (uSkin == 9) { // the beam of the tube goes astray, only behind the glass
+        float in_ = smoothstep(.0, -.03, box(q - uWin.xy, uWin.zw * .5, .03)), w = ring(r, a * 1.0, .08) * e, line = floor(q.y * 110.), t = ring(abs(d.y), a * 1.1, .05) * e;
+        split += n * (p * .012 * exp(-r * r / .03) + w * .010) * in_; off.x += (h1(vec2(line, floor(a * 24.))) - .5) * .034 * t * in_; off += d * p * .16 * exp(-r * r / .02) * in_; mul *= 1. + (w * .5 + p * .35 * exp(-r * r / .02)) * in_; }
+      else if (uSkin == 10) { // gum: a bubble under the finger, and the whole sheet wobbles after it
+        dent(d, -p, .16, .40, .34); vec2 s = d - vec2(-.045, .060); add += max(p, 0.) * (.5 * exp(-dot(s, s) / .0005) + .10 * exp(-dot(s, s) / .006)); off += n * sin(r * 24. - a * 24.) * exp(-a * 3.6 - r * 1.6) * smoothstep(0., .08, r) * .011; }
+      else if (uSkin == 11) { // a signal runs out along the tracks
+        vec2 b = abs(d), g = vec2(.009, 0.); float far = max(max(b.x, b.y), (b.x + b.y) * .74), at = a * 1.15 - .02; vec3 c = texture(uFace, vUv).rgb, flat_ = (texture(uFace, vUv + g).rgb + texture(uFace, vUv - g).rgb + texture(uFace, vUv + g.yx).rgb + texture(uFace, vUv - g.yx).rgb) * .25;
+        float metal = smoothstep(.02, .12, dot(c - flat_, vec3(.6))); // what is thin and brighter than the board: copper, pins, print
+        add += (uGlow * .7 + .3) * metal * e * (ring(far, at, .035) + step(far, at) * exp((far - at) * 7.) * .55); add += (uGlow * .7 + .3) * max(p, 0.) * (ring(r, .045, .010) * .5 + .16 * exp(-r * r / .002)); }
+      else if (uSkin == 12) { // a burst from the can: mist, grain at its rim, one run
+        float w = .06 + .10 * (1. - exp(-a * 9.)), g = h1(floor(q * 430.)), gone = 1. - smoothstep(.4, 1., a / uLast), x = tap.x + (h1(tap.xy) - .5) * .03, len = .20 * (1. - exp(-max(a - .12, 0.) * 3.2));
+        float mist = smoothstep(g * .7, g * .7 + .5, 1.2 * exp(-r * r / (w * w))), y = tap.y - q.y, run = smoothstep(.0065, .0045, length(vec2(q.x - x - (vn(vec2(q.y * 14., 3.)) - .5) * .006, y - clamp(y, 0., len)))); vec3 wall = texture(uFace, tap.xy / vec2(1.26, 1.5) + .5).rgb; paint = vec4(distance(wall, uGlow) < .5 ? uGlow * .3 : uGlow, max(paint.a, max(mist * .85, run * step(.001, len)) * gone)); }
+      else { // the tube loses contact for a moment, twice, and comes back brighter
+        float s = a - r * .09, lit = smoothstep(.2, .6, bright()), k = 1. - .62 * ring(s, .07, .028) - .38 * ring(s, .20, .035) + .30 * ring(s, .36, .09); mul *= mix(1., k - .10 * p * exp(-r * r / .03), .35 + .65 * lit); }
+    }
+    void main(){
+      for (int i = 0; i < 3; i++) if (uTap[i].w >= 0.) answer(uTap[i]);
+      // Near the outline nothing is moved, or the edge of the card would fray.
+      float in_ = smoothstep(0., -.06, box(vQ, vec2(.5 * uWide, .6), .045)); vec2 k = in_ / vec2(1.26, 1.5), at = vUv + off * k; vec4 c = texture(uFace, at);
+      if (split != vec2(0.)) c.rb = vec2(texture(uFace, at + split * k).r, texture(uFace, at - split * k).b);
+      c.rgb = mix(c.rgb, paint.rgb * c.a, paint.a); c.rgb *= mix(vec3(1.), c.rgb * .9 + .04, damp_) * mul; // light adds less where it is light already
+      o = vec4(clamp(c.rgb + add * (c.a - c.rgb * .7), 0., c.a), c.a) * uFade; }`,
+  ],
 };
