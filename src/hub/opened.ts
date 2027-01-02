@@ -44,18 +44,12 @@ const svg = (path: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${pat
       '<rect x="7" y="7" width="9.5" height="9.5" rx="1.8"/><path d="M13 7V5.3A1.8 1.8 0 0 0 11.2 3.5H5.3A1.8 1.8 0 0 0 3.5 5.3v5.9A1.8 1.8 0 0 0 5.3 13H7"/>',
     ),
     done: svg('<path d="m4 10.5 4 4 8-9"/>'),
+    more: svg(
+      '<g class="solid"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></g>',
+    ),
     remove: svg('<path d="M4 6h12M8 6V4h4v2M5.5 6l0.7 10h7.600l0.7-10"/>'),
   },
   SHARED = 1200; // pixels of the picture a card is copied as, shadow included
-
-/** An address as people write it. */
-const decode = (path: string) => {
-  try {
-    return decodeURI(path);
-  } catch {
-    return path;
-  }
-};
 
 export function createOpened(host: Host) {
   const { $ } = host;
@@ -66,16 +60,17 @@ export function createOpened(host: Host) {
     turn = 0, // which opening this is
     ready = false,
     copying = false;
-  let kept = 0; // the room the words have now
-  // Two lines of the title, the address, the switch of the sides and the packs.
-  // In a low and wide window the switch lies beside the card, see hub.css.
-  const words = () =>
-    (card && host.groups(card).length ? 162 : 127) +
-    (innerHeight <= 480 && innerWidth >= 545 ? 0 : innerWidth <= 760 ? 53 : 45);
+  /** The room under the card: for the bar, which stands where that of the collection does, and some air over it. */
+  let tall = 52; // the row that is always seen; on a phone it is two
+  const words = () => {
+    tall = line.offsetHeight || tall;
+    return tall + 30;
+  };
   const waiting = new Map<HubCard, ReturnType<typeof setTimeout>>();
 
   function start(): CardView {
-    return (view ??= renderer().createCardView(
+    if (view) return view;
+    view = renderer().createCardView(
       {
         $,
         portrait: () => (card as HubCard).portrait,
@@ -103,9 +98,9 @@ export function createOpened(host: Host) {
         mode(m) {
           document.body.classList.toggle('tuning', m === 'edit');
           if (m === 'edit') {
-            // The design is changed on the front, also when the card was just asked to turn.
+            // The design is changed on the front: the card turns over on its way to the place beside the menu.
             asked = null;
-            back.front();
+            back.face(document.body.hasAttribute('data-keys'));
           }
           if (free) back.rest();
         },
@@ -121,15 +116,23 @@ export function createOpened(host: Host) {
         ],
       },
       { bare: true },
-    ));
+    );
+    // Shuffle is always at hand, the rest waits on the upper floor. The row beside the card stays empty.
+    line.querySelector('#acts')?.before($('back'), $('roll'));
+    floor.firstElementChild?.append(...['tune', 'pack', 'pin', 'copy', 'remove'].map(id => $(id)));
+    return view;
   }
   // The press that puts the list of packs away does nothing else, and so does the one that ends the writing of a title,
-  // unless it is meant for the switch right under it.
+  // unless it is meant for the switch beside it. A press outside the bar puts the upper floor away in the same manner.
   let pressed = false;
   window.addEventListener(
     'pointerdown',
     e => {
-      pressed = !$('packs').hidden || (!!written && !back.button.contains(e.target as Node));
+      const at = e.target as Node,
+        listed = !$('packs').hidden,
+        away = !listed && raised() && view?.mode !== 'edit' && !dock.contains(at);
+      pressed = listed || away || (!!written && !back.button.contains(at));
+      if (away) raise(false);
     },
     true,
   );
@@ -230,22 +233,26 @@ export function createOpened(host: Host) {
     pin.dataset.tip = c.pinned ? 'Unpin' : 'Pin';
     pin.setAttribute('aria-label', pin.dataset.tip);
     pin.classList.toggle('in', !!c.pinned);
-    $('about').replaceChildren(
-      titled(c),
-      // The way to the page is no button among the others: it is the address of the card itself.
-      el('p', {}, link(c), el('span', { textContent: dayOf(c.made) })),
-      back.button,
-      ...(packs.length
-        ? [
-            el(
-              'p',
-              {},
-              ...packs.map(g => el('button', { type: 'button', textContent: g.name, onclick: () => host.enter(g) })),
-            ),
-          ]
-        : []),
+    visit.href = c.page;
+    visit.setAttribute('aria-label', `Open page, ${siteOf(c)}`);
+    // The words change the title; the icon, the site and the arrow lead to the page. The day is on the back too, so a pack takes its place.
+    $('plate').replaceChildren(
+      way(c, 'icon', host.favicon(c, 26)),
+      el(
+        'div',
+        {},
+        titled(c),
+        el(
+          'p',
+          {},
+          way(c, 'site', siteOf(c)),
+          ...(packs.length
+            ? packs.map(g => el('button', { type: 'button', textContent: g.name, onclick: () => host.enter(g) }))
+            : [el('span', { textContent: dayOf(c.made) })]),
+        ),
+      ),
     );
-    place();
+    back.spot(start().spot());
   }
   let written: (() => void) | null = null, // ends the writing of the title and stores it
     store: (() => void) | null = null; // only stores it: the page may be closed the next moment
@@ -253,7 +260,7 @@ export function createOpened(host: Host) {
   /** The title is a button: pressed, it becomes a field in the same place. */
   function titled(c: HubCard) {
     const title = titleFor(c),
-      b = el('button', { type: 'button', id: 'rename', title: 'Edit title' }, el('span', { textContent: title }));
+      b = el('button', { type: 'button', id: 'rename' }, el('span', { textContent: title }));
     b.onclick = e => retitle(c, b, e.detail === 0);
     b.setAttribute('aria-label', `${title}, edit title`);
     return el('strong', {}, b);
@@ -265,12 +272,6 @@ export function createOpened(host: Host) {
     field.autocomplete = 'off';
     field.setAttribute('aria-label', 'Title');
     field.setAttribute('enterkeyhint', 'done');
-    // As high as its words, up to two lines like the title itself; on a phone it grows upwards.
-    const fit = () => {
-      field.style.height = 'auto';
-      field.style.height = `${field.scrollHeight}px`;
-      place();
-    };
     const put = () => {
       const next = callOf(c, field.value);
       if (next) host.rename(Object.assign(c, next));
@@ -287,56 +288,24 @@ export function createOpened(host: Host) {
     written = end;
     store = put;
     field.onblur = end;
-    oneLine(field, fit, cancelled => {
-      if (cancelled) field.value = was;
-      end();
-    });
+    oneLine(
+      field,
+      () => {},
+      cancelled => {
+        if (cancelled) field.value = was;
+        end();
+      },
+    );
     b.replaceWith(field);
-    fit();
     field.focus({ preventScroll: true });
     field.select();
   }
-  function link(c: HubCard) {
-    const [, host_, path] = /^(?:https?:\/\/)?(?:www\.)?([^/?#]*)(.*)$/i.exec(c.page) ?? ['', c.site, ''],
-      go = el('i', { innerHTML: ICONS.go }),
-      a = el(
-        'a',
-        { id: 'visit', href: c.page, target: '_blank', rel: 'noopener', title: 'Enter' },
-        host.favicon(c, 18),
-        el('span', {}, el('b', { textContent: host_ }), decode(path).replace(/\/$/, '')),
-        go,
-      );
-    a.setAttribute('aria-label', `Open page, ${host_}`);
-    a.setAttribute('aria-keyshortcuts', 'Enter');
+  const siteOf = (c: HubCard) => /^(?:https?:\/\/)?(?:www\.)?([^/?#]*)/i.exec(c.page)?.[1] || c.site;
+  /** More room for the pointer. The keyboard and screen readers have the arrow. */
+  function way(c: HubCard, className: string, inside: Node | string) {
+    const a = el('a', { className, href: c.page, target: '_blank', rel: 'noopener', tabIndex: -1 }, inside);
+    a.setAttribute('aria-hidden', 'true');
     return a;
-  }
-  // Under the card; on a phone, where the buttons are under the card, above it.
-  function place() {
-    if (!card) return;
-    const s = start().spot(),
-      A = $('about'),
-      above = innerWidth <= 760;
-    kept = words();
-    back.spot(s);
-    A.style.top = above ? `${Math.max(12, s.y - A.offsetHeight - 14)}px` : `${s.y + s.h + 18}px`;
-  }
-  // While the card glides to another place the words stay at its edge.
-  let following = 0;
-  function follow() {
-    cancelAnimationFrame(following);
-    const A = $('about'),
-      until = performance.now() + 1500,
-      step = () => {
-        A.style.translate = '';
-        if (!card || !free || !view || performance.now() > until) return;
-        const s = view.spot(),
-          { y, w } = view.whereabouts(),
-          off = innerWidth <= 760 ? y - w * 0.6 - s.y : y + w * 0.6 - s.y - s.h;
-        if (Math.abs(off) < 0.3) return;
-        A.style.translate = `0 ${off.toFixed(1)}px`;
-        following = requestAnimationFrame(step);
-      };
-    step();
   }
   // ---------- from the tile to the live card and back ----------
   // The live card appears over the tile looking exactly like it, wherever the tile is on its way; only then it gets its
@@ -367,6 +336,42 @@ export function createOpened(host: Host) {
     asked = asked ? null : detail ? 'moving' : 'still';
     back.wait(!!asked);
   }
+  // ---------- the bar ----------
+  const visit = el('a', { id: 'visit', target: '_blank', rel: 'noopener', innerHTML: ICONS.go }),
+    acts = el('button', { type: 'button', id: 'acts', innerHTML: ICONS.more }),
+    floor = el('div', { id: 'floor', inert: true }, el('div')),
+    line = el('div', { id: 'line' }, el('div', { id: 'plate' }), acts, back.button, visit),
+    dock = el('div', { id: 'dock' }, floor, line);
+  visit.setAttribute('aria-keyshortcuts', 'Enter');
+  acts.setAttribute('aria-label', 'More for this card');
+  acts.setAttribute('aria-controls', 'floor');
+  acts.setAttribute('aria-expanded', 'false');
+  $('about').append(dock);
+  const raised = () => !floor.inert;
+  function raise(up: boolean) {
+    floor.inert = !up;
+    dock.classList.toggle('up', up);
+    acts.setAttribute('aria-expanded', String(up));
+  }
+  acts.onclick = e => {
+    raise(!raised());
+    if (raised() && !e.detail)
+      floor.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+  };
+  // Escape takes one thing away at a time. Heard before the view does.
+  window.addEventListener(
+    'keydown',
+    e => {
+      if (e.key !== 'Escape' || !card || leaving || !raised() || written || view?.mode === 'edit') return;
+      if (!$('packs').hidden) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const inside = floor.contains(document.activeElement);
+      raise(false);
+      if (inside) acts.focus({ preventScroll: true });
+    },
+    true,
+  );
   const soft = (v: number) => v * v * (3 - 2 * v),
     calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -375,9 +380,11 @@ export function createOpened(host: Host) {
     leaving = false;
     wipe();
   }
-  function wipe() {
+  /** `stay`: the next card takes the place of this one, and the floor stays as the person left it. */
+  function wipe(stay = false) {
     written?.();
     back.clear();
+    if (!stay) raise(false);
     seen = deep = turned = 0;
     asked = null;
     free = ready = false;
@@ -421,8 +428,9 @@ export function createOpened(host: Host) {
         return;
       }
       if (card) {
+        const stay = !leaving;
         leaving = false;
-        wipe();
+        wipe(stay);
       }
       card = c;
       neighbor = next;
@@ -523,13 +531,7 @@ export function createOpened(host: Host) {
     refresh() {
       if (!card) return;
       written?.();
-      if (words() === kept) return about();
-      const was = view?.spot();
-      if (free && !back.up() && !calm.matches) view?.arrange();
-      else view?.resize();
       about();
-      back.size();
-      if (was && was.y !== view?.spot().y) follow();
     },
     /** To the page of the open card. */
     visit() {
@@ -546,7 +548,7 @@ export function createOpened(host: Host) {
       if (!card) return;
       view?.resize();
       back.size();
-      place();
+      back.spot(start().spot());
     },
   };
 }

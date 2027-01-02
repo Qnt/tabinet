@@ -114,7 +114,7 @@ try {
   /** Opens a card and lets the pointer rest on it, so that it is tilted. */
   const open = async (i: number, x: number, y: number) => {
       await show(deck[i].url);
-      await page.locator('#tune').waitFor({ state: 'visible' });
+      await page.locator('#roll').waitFor({ state: 'visible' });
       await settled();
       await page.mouse.move(W / 2, H / 2);
       await page.mouse.move(x, y, { steps: 12 });
@@ -146,6 +146,7 @@ try {
   await leave();
   await hub(h => h.go('all'));
   await open(8, 640, 300);
+  await page.locator('#acts').click();
   await page.locator('#tune').click();
   await page.waitForTimeout(3000);
   await shoot('5-edit');

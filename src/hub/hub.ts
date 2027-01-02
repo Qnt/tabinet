@@ -2608,7 +2608,7 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
   // ---------- keyboard ----------
   window.addEventListener('pointerdown', e => {
     const t = e.target as Element;
-    if (!t.closest('.pop, #more, #bundle, #tools, #disband')) shut();
+    if (!t.closest('.pop, #more, #bundle, #pack, #disband')) shut();
   });
   // What is asked for with the keyboard opens without motion, see hub.css.
   window.addEventListener('keydown', () => document.body.toggleAttribute('data-keys', true), true);

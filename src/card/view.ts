@@ -640,10 +640,9 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
       }
       if (words) {
         // On a phone lying on its side there is little height: the card gets smaller.
-        k = Math.min(k, Math.max(0.35, 1 - (words + (narrow() ? 76 : 12)) / h));
-        const free = (h - Math.min(k * h, 0.84 * w * 1.2)) / 2,
-          most = narrow() ? free - 76 : free - 12; // the buttons of a phone stay on the screen
-        y = (Math.max(0, Math.min(words - free, most)) / h) * (narrow() ? -1 : 1);
+        k = Math.min(k, Math.max(0.35, 1 - (words + 12) / h));
+        const free = (h - Math.min(k * h, 0.84 * w * 1.2)) / 2;
+        y = Math.max(0, Math.min(words - free, free - 12)) / h;
       }
     }
     stage.layout(x, y, k, jump);
@@ -1298,13 +1297,6 @@ export function createCardView(env: CardHost, { bare = false } = {}) {
     spot(): Spot {
       if (mode === 'page') measure();
       return { ...(spot as Spot) };
-    },
-    /** The words beside the card need another amount of room: it glides to its new place. */
-    arrange() {
-      if (mode === 'page') return;
-      const was = stage.face().join();
-      layout();
-      if (stage.face().join() !== was) put();
     },
     /** The room has changed its size. */
     resize() {

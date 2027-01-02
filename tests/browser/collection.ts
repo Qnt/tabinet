@@ -106,7 +106,7 @@ try {
   // The back of an open card: write a note, turn back, close, find it by the note and open it again.
   const turn = page.locator('#turn'),
     why = page.locator('#why');
-  // The switch under the address turns the card, a press on the card itself does not.
+  // The switch in the bar turns the card, a press on the card itself does not.
   const flip = () => turn.click(),
     press = async () => {
       const { width, height } = page.viewportSize() as { width: number; height: number };
@@ -114,8 +114,7 @@ try {
       await page.waitForTimeout(300);
     };
   assert.equal(await turn.getAttribute('aria-label'), 'Front Back, turn over');
-  assert.equal(await page.locator('#tools #turn').count(), 0);
-  // The way to the page: the address of the card itself, or Enter.
+  // The way to the page: the arrow, the icon and the site in the bar, or Enter.
   const visit = page.locator('#visit'),
     address = await hub(h => h.state.open!.card.page),
     opens = async (press: () => Promise<unknown>) => {
@@ -123,8 +122,7 @@ try {
       await tab.close();
     };
   assert.equal(await visit.getAttribute('href'), address);
-  assert.equal(await page.locator('#tools #visit').count(), 0);
-  await opens(() => visit.click());
+  for (const way of [visit, page.locator('#plate .icon'), page.locator('#plate .site')]) await opens(() => way.click());
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   await opens(() => page.keyboard.press('Enter'));
   // The title is written over in its own place; without words it is the page's again.
@@ -313,10 +311,11 @@ try {
   assert.ok((await hub(h => h.state.open!.card.noted!)) > ahead, 'the later note wins');
   await why.fill('Тихая страница');
   await page.keyboard.press('Enter');
-  await flip();
-  await page.waitForSelector('#back-side', { state: 'hidden' });
+  // Edit is there on the back too, and brings the front up.
   // In the menu Enter does not leave for the page, which is out of sight.
+  await page.locator('#acts').click();
   await page.locator('#tune').click();
+  await page.waitForSelector('#back-side', { state: 'hidden' });
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   let left = false;
   page.once('popup', () => {
