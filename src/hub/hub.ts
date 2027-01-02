@@ -2954,6 +2954,8 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     showCards,
     hush,
     shut,
+    /** Takes the colors anew from the page and from inks.ts. */
+    tint,
     /** For the checks. */
     get state() {
       return {

@@ -30,6 +30,7 @@
     "test:import": "node tests/browser/import.ts",
     "test:keys": "node tests/browser/keys.ts",
     "test:theme": "node tests/browser/theme.ts",
+    "test:colors": "node tests/browser/colors.ts",
     "test:lab": "node tests/browser/kept.ts && node tests/browser/bare.ts",
     "postinstall": "wxt prepare"
   },
