@@ -3,6 +3,7 @@ import { make as el } from '../card/rows';
 import type { Portrait, Style } from '../engine/types';
 import { opens } from '../store/address';
 import { type Group, pinOf, titleFor } from '../store/cards';
+import { keepTheme, THEME, type Theme, theme, wear } from '../theme';
 import { type Axis, groupCards, type Item, type Pack } from './groups';
 import { type Drag, hitTest, pointerTrail } from './interaction';
 import { createLabel } from './label';
@@ -92,6 +93,8 @@ export type Hub = Awaited<ReturnType<typeof createHub>>;
 
 /** `$` finds the elements of hub.html. */
 export async function createHub($: <T extends HTMLElement = HTMLElement>(id: string) => T, source: HubSource) {
+  // The extension has done it already in the head of its page. Without a choice, what the page around gave stays.
+  if (theme() !== 'system') wear();
   const stage = $<HTMLCanvasElement>('cards'),
     calm = matchMedia('(prefers-reduced-motion: reduce)'),
     finger = matchMedia('(any-hover: none)'),
@@ -2534,10 +2537,53 @@ export async function createHub($: <T extends HTMLElement = HTMLElement>(id: str
     if (!on) return;
     hush(); // in a narrow window it would lie over the list
     $('files').hidden = false;
+    fit($('themes'), $('themes'), 7);
+    dress(true);
     $('more').setAttribute('aria-expanded', 'true');
     above($('files'), $('more'));
     $('files').querySelector<HTMLElement>('button:not([hidden])')?.focus();
   };
+  // The theme. The menu stays open, so that the themes can be compared.
+  const themes = Array.from($('themes').querySelectorAll('button'));
+  let worn = theme(); // the storage may be turned off, so it is not asked again
+  /** `now`: the mark is there at once, as the menu opens with it. */
+  function dress(now = false) {
+    if ($('files').hidden) return; // nothing to measure; it is dressed as it opens
+    const row = $('themes'),
+      mark = $('worn');
+    if (now) mark.style.transition = 'none';
+    for (const b of themes) {
+      const on = b.dataset.id === worn;
+      b.setAttribute('aria-pressed', String(on));
+      if (!on) continue;
+      mark.style.setProperty('--left', `${b.offsetLeft + 3}px`);
+      mark.style.setProperty('--right', `${row.clientWidth - b.offsetLeft - b.offsetWidth + 3}px`);
+    }
+    if (!now) return;
+    getComputedStyle(mark).clipPath; // taken in before motion is allowed again
+    mark.style.transition = '';
+  }
+  for (const b of themes)
+    b.onclick = () => {
+      const t = b.dataset.id as Theme;
+      if (t === worn) return;
+      worn = t;
+      keepTheme(t);
+      const put = () => {
+        wear(worn);
+        dress();
+      };
+      if (still() || !document.startViewTransition) return put();
+      // It is cut short by the next choice, which is no error.
+      document.startViewTransition(put).ready.catch(() => undefined);
+    };
+  // Chosen in another window of the collection.
+  window.addEventListener('storage', e => {
+    if (e.key !== THEME && e.key !== null) return;
+    worn = theme();
+    wear(worn);
+    dress();
+  });
   $('backup').onclick = async () => {
     shut();
     const done: Outcome = await source.backup().catch(e => {

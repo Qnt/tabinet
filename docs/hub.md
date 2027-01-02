@@ -35,7 +35,8 @@
 
 ## Bottom bar
 
-- All controls are in one bar at the bottom centre, in glass: search, views, "..." (import bookmarks, save to and load from a file, Cloud sync, Recently deleted). Selected cards turn it into Add to pack, Pin (or Unpin), Delete, Deselect. It hides while a card or a pack is open.
+- All controls are in one bar at the bottom centre, in glass: search, views, "..." (import bookmarks, save to and load from a file, Cloud sync, Recently deleted, the theme). Selected cards turn it into Add to pack, Pin (or Unpin), Delete, Deselect. It hides while a card or a pack is open.
+- The theme (2027-01-02): System, Light and Dark with their signs, in one row under the rest of the menu behind "..." (`#themes` in `hub.html`). A choice leaves the menu open, so that the themes can be compared. One theme fades into the other in 0.2 s (a view transition), at once from the keyboard. The choice is kept in `localStorage` (`src/theme.ts`), other windows of the collection follow at once, and the window under the icon wears it too. A card over a site still follows the system.
 - The glass is plain frosted glass with a light line around it. That of the bars is drawn in `painter.ts`; menus over the page are frosted the same way by the style sheet, sheets are solid.
 - Solid background with reduced transparency or more contrast.
 - Micro-animations take 120 to 240 ms, faster out than in. Lists grow from their button. Nothing animates when opened by the keyboard, and reduced motion is respected.

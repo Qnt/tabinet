@@ -5,6 +5,13 @@
   --bg: light-dark(#fffbf7, #2b201a);
   --hold: light-dark(#f0e8e0, #44352c);
 }
+/* Chosen in the collection, see theme.ts. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
 * {
   box-sizing: border-box;
 }
