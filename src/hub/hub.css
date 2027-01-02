@@ -3,14 +3,14 @@
 /* The collection. The opened card and its menu bring their own style, see src/card/card.css.
    Controls are alike everywhere, there and in the window under the icon too:
    - a button is a pill, 44px high in the bar and the sheets, 36px in small places and 40px in lists and on the tab of a pack;
-   - the main action is apricot, one that stands beside it is plain, one that stands alone has the ground --hold;
-   - what is chosen or on is apricot; a row of a list has corners of 12px, what holds rows follows them;
+   - the main action is leaf green, one that stands beside it is plain, one that stands alone has the ground --hold;
+   - what is chosen or on is leaf green; a row of a list has corners of 12px, what holds rows follows them;
    - signs are 18px with a line of 1.7px, a press makes words 0.97 and a sign 0.94 of their size, the focus is a line of 2px. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ebe5df, #2b201a);
+  --bg: light-dark(#d5d7cd, #1e2018);
   /* The edge of glass catches the light. */
-  --rim: light-dark(rgb(255 255 255 / 0.55), rgb(255 236 222 / 0.16));
+  --rim: light-dark(rgb(255 255 255 / 0.55), rgb(238 239 235 / 0.16));
   /* What lies over the cards by itself */
   --float: inset 0 0 0 1px var(--rim), 0 1px 2px rgb(var(--shade) / 0.14), 0 10px 28px rgb(var(--shade) / 0.2);
   --keyboard: 0px;
@@ -92,9 +92,9 @@ body :focus-visible {
   padding: 8px 14px 9px;
   border-radius: 14px;
   /* Nearly solid instead of blurred: a blur over the moving canvas would be worked out again on every frame. */
-  background: light-dark(rgb(255 251 247 / 0.94), rgb(52 40 32 / 0.95));
+  background: light-dark(rgb(248 249 246 / 0.94), rgb(39 41 32 / 0.95));
   box-shadow: 0 6px 22px rgb(var(--shade) / 0.22);
-  --soft: light-dark(#4a3a32, #e6d6cb);
+  --soft: light-dark(#41433b, #d7d8d4);
   color: var(--ink);
   text-align: center;
   pointer-events: none;
@@ -301,9 +301,9 @@ body :focus-visible {
   width: 0.95em;
   height: 0.95em;
   border-radius: 50%;
-  background: radial-gradient(circle at 37% 33%, #ffe6c7 14%, transparent 18%), var(--accent);
+  background: radial-gradient(circle at 37% 33%, light-dark(#7caa6d, #e5ffd2) 14%, transparent 18%), var(--accent);
   box-shadow:
-    inset 0 -0.5px 0 0.5px #c26621,
+    inset 0 -0.5px 0 0.5px light-dark(#133d00, #6b9544),
     0 0.2em 0.3em rgb(0 0 0 / 0.35);
   opacity: calc(1 - var(--k) * 4);
 }
@@ -498,17 +498,17 @@ body :focus-visible {
 }
 /* Frosted glass: the cards show through as soft colour. The words on it are darker than elsewhere, any card may lie under them. */
 :is(.pop, .seg, #out, #dock) {
-  --soft: light-dark(#3a2a22, #f3e6dc);
-  --hold: light-dark(rgb(90 45 20 / 0.1), rgb(255 235 220 / 0.14));
+  --soft: light-dark(#32342c, #e3e4df);
+  --hold: light-dark(rgb(33 35 26 / 0.1), rgb(238 239 235 / 0.14));
 }
 /* The bars are always there while the cards move, so their glass is drawn with the cards, tint and all, see painter.ts. */
 :is(.pop, #out, #line, #floor > div) {
-  background: light-dark(rgb(255 251 247 / 0.68), rgb(52 38 31 / 0.74));
+  background: light-dark(rgb(248 249 246 / 0.68), rgb(39 41 32 / 0.74));
   -webkit-backdrop-filter: blur(20px) saturate(1.7);
   backdrop-filter: blur(20px) saturate(1.7);
 }
 :is(#line, #floor > div) {
-  background: light-dark(rgb(255 251 247 / 0.68), rgb(82 64 53 / 0.66));
+  background: light-dark(rgb(248 249 246 / 0.68), rgb(64 67 54 / 0.66));
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :is(.pop, .seg, #out, #line, #floor > div) {
@@ -797,10 +797,10 @@ body :focus-visible {
 /* The menu of a card is of the same glass as its bar, and what lies on it lets the glass through. */
 @media not ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
   #room #panel {
-    --row: light-dark(rgb(90 45 20 / 0.07), rgb(255 235 220 / 0.07));
-    --hold: light-dark(rgb(90 45 20 / 0.11), rgb(255 235 220 / 0.14));
-    --soft: light-dark(#3a2a22, #f3e6dc);
-    background: light-dark(rgb(255 251 247 / 0.72), rgb(82 64 53 / 0.66));
+    --row: light-dark(rgb(33 35 26 / 0.07), rgb(238 239 235 / 0.07));
+    --hold: light-dark(rgb(33 35 26 / 0.11), rgb(238 239 235 / 0.14));
+    --soft: light-dark(#32342c, #e3e4df);
+    background: light-dark(rgb(248 249 246 / 0.72), rgb(64 67 54 / 0.66));
     -webkit-backdrop-filter: blur(20px) saturate(1.7);
     backdrop-filter: blur(20px) saturate(1.7);
     box-shadow:
@@ -808,7 +808,7 @@ body :focus-visible {
       inset 0 0 0 1px var(--rim);
   }
   #room #panel .slide .fill {
-    background: light-dark(rgb(90 45 20 / 0.13), rgb(255 235 220 / 0.17));
+    background: light-dark(rgb(33 35 26 / 0.13), rgb(238 239 235 / 0.17));
   }
 }
 #floor #copy {

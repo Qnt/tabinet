@@ -2,8 +2,8 @@
 @import "../../card/palette.css";
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fffbf7, #2b201a);
-  --hold: light-dark(#f0e8e0, #44352c);
+  --bg: light-dark(#f8f9f6, #1e2018);
+  --hold: light-dark(#e3e5dd, #373a30);
 }
 /* Chosen in the collection, see theme.ts. */
 :root[data-theme="light"] {
@@ -82,7 +82,7 @@ kbd {
     background: var(--hold);
   }
   #make:hover {
-    background: color-mix(in srgb, var(--accent), #fff 14%);
+    background: color-mix(in srgb, var(--accent), #fff 12%);
   }
 }
 /* It stands in the place of the button, as high as it, so that the other one never moves under the pointer. */

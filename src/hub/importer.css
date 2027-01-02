@@ -73,7 +73,7 @@
   height: 20px;
   border-radius: 6px;
   background: #fff;
-  box-shadow: 0 0 0 1.5px light-dark(#fffbf7, #372a22);
+  box-shadow: 0 0 0 1.5px var(--solid);
 }
 .sites canvas.pale {
   background: #222;

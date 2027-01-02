@@ -32,7 +32,7 @@
   position: fixed;
   z-index: 5;
   inset: 0;
-  background: light-dark(rgb(43 26 20 / 0.42), rgb(12 6 3 / 0.62));
+  background: light-dark(rgb(33 35 26 / 0.42), rgb(6 7 4 / 0.62));
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.16s var(--out);
@@ -120,7 +120,7 @@
   border: solid transparent;
   border-width: 0 2px 0 3px;
   border-radius: 8px;
-  background: light-dark(rgb(43 26 20 / 0.3), rgb(255 236 222 / 0.3)) content-box;
+  background: light-dark(rgb(33 35 26 / 0.3), rgb(238 239 235 / 0.3)) content-box;
 }
 .tick {
   flex: none;

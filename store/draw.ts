@@ -132,7 +132,8 @@ try {
   await leave();
   await open(2, 640, 300);
   await page.keyboard.press('Space');
-  await page.waitForTimeout(3000);
+  await page.locator('#back-side').waitFor({ state: 'visible', timeout: 120_000 });
+  await page.waitForTimeout(1500);
   await shoot('3-note');
   await leave();
   await hub(h => {
@@ -158,9 +159,9 @@ try {
     await canvas.setViewportSize({ width: w, height: h });
     await canvas.setContent(`<style>
       @font-face { font-family: Golos; src: url(${font}); font-weight: 400 900 }
-      body { margin: 0; width: ${w}px; height: ${h}px; overflow: hidden; position: relative; color: #2b201a;
-        background: radial-gradient(circle at 20% 0, #fff8f0, #ebe5df 65%, #e2d6ca); font-family: Golos }
-      img { position: absolute; filter: drop-shadow(0 .03em .02em #2b201a55) drop-shadow(0 .16em .14em #2b201a40); font-size: ${h / 3}px }
+      body { margin: 0; width: ${w}px; height: ${h}px; overflow: hidden; position: relative; color: #21231a;
+        background: radial-gradient(circle at 20% 0, #f4f7ed, #d5d7cd 65%, #c8cbbf); font-family: Golos }
+      img { position: absolute; filter: drop-shadow(0 .03em .02em #21231a55) drop-shadow(0 .16em .14em #21231a40); font-size: ${h / 3}px }
       div { position: absolute; ${words} } b { display: block; font-weight: 700; letter-spacing: -.035em; line-height: 1 }
       span { display: block; font-weight: 500; opacity: .75; font-size: .38em; margin-top: .55em }
     </style>${cards.map(([i, style]) => `<img src="${art(i)}" style="${style}">`).join('')}
